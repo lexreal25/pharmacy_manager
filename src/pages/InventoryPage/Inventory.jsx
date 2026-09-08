@@ -4,6 +4,7 @@ import "./Inventory.css";
 import supplies from "../../assets/inventoryData";
 import { medicationData } from "../../assets/medicine";
 import Button from "../../components/Button";
+import { supplierData } from "../../assets/suppliers";
 
 export const InventoryPage = () => {
   const [text, setText] = React.useState("ADD INVENTORY");
@@ -97,13 +98,14 @@ export const InventoryPage = () => {
         />
 
         <label>Supplier:</label>
-        <input
-          type="text"
-          name="supplier"
-          value={formData.supplier}
-          onChange={handleChange}
-          placeholder="Enter supplier name"
-        />
+        <select name="supplier" onChange={handleChange} value={formData.supplier}>
+          <option value="">Select Supplier</option>
+          {supplierData.map((supplier, index) => (
+            <option value={supplier.name} key={index}>
+              {supplier.name}
+            </option>
+          ))}
+        </select>
 
         <label>Description:</label>
         <textarea

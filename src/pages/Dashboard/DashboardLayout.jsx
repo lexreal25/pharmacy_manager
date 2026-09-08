@@ -3,6 +3,7 @@ import "./DashboardLayout.css";
 import Card from "../../components/Card.jsx";
 import SalesChart from "../../components/SalesChart.jsx";
 import Report from "../Reports/Report.jsx";
+import { Dashboard } from "./Dashboard.jsx";
 
 export const DashboardLayout = () => {
 
@@ -17,7 +18,7 @@ export const DashboardLayout = () => {
       </div>
 
       {/* report */}
-      <Report/>
+      <Dashboard/>
     </div>
   );
 };

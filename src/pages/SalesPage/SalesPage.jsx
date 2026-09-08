@@ -13,6 +13,7 @@ export const SalesPage = () => {
     itemname: "",
     quantitysold: "",
     price: "",
+    discount:" ",
     totalamount: "",
     description: "",
   });
@@ -43,6 +44,7 @@ export const SalesPage = () => {
       itemname: row.itemname || "",
       quantitysold: row.quantitysold || "",
       price: row.price || "",
+      discount:row.discount || " ",
       totalamount: row.totalamount || "",
       description: row.description || "",
     });
@@ -107,6 +109,15 @@ export const SalesPage = () => {
           name="price"
           value={formData.price}
           onChange={handleChange}
+          placeholder="Should be auto populated from inventory"
+        />
+
+        <label>Discount (GH₵):</label>
+        <input
+          type="text"
+          name="discount"
+          value={formData.discount}
+          onChange={handleChange}
           placeholder="Enter price"
         />
 
@@ -121,7 +132,7 @@ export const SalesPage = () => {
         <label>Tax value (GH₵): %13</label>
         <label>Discount (GH₵): 5</label>
         <label>Total (GH₵): {formData.totalamount}</label>
-        
+
         {text === "UPDATE SALES" && <button>VIEW RECEIPT</button>}
 
         <button onClick={handleSubmit}>{text}</button>
