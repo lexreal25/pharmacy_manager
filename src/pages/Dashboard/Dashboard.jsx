@@ -1,91 +1,249 @@
 import React from "react";
 import "./Dashboard.css";
+
 import SalesChart from "../../components/SalesChart";
 import { ExpenesesReport } from "../../components/BarChart";
 import CustomizedTables from "../../components/Table";
-import { Card } from "../../components/Card";
 import sales from "../../assets/salesData";
 
-export const Dashboard = () => {
-  // const [range, setRange] = useState("monthly");
-  // const [startDate, setStartDate] = useState("");
-  // const [endDate, setEndDate] = useState("");
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import RemoveShoppingCartIcon from "@mui/icons-material/RemoveShoppingCart";
+import StarIcon from "@mui/icons-material/Star";
 
+export const Dashboard = () => {
   const inventorySummary = [
-    { status: "Out of Stock", value: 5 },
-    { status: "Low Stock", value: 10 },
-    { status: "Expired Products", value: 2 },
-    { status: "Top Selling", value: "Paracetamol" },
+    {
+      status: "Out of Stock",
+      value: 5,
+      icon: <RemoveShoppingCartIcon />,
+    },
+    {
+      status: "Low Stock",
+      value: 10,
+      icon: <WarningAmberIcon />,
+    },
+    {
+      status: "Expired Products",
+      value: 2,
+      icon: <Inventory2Icon />,
+    },
+    {
+      status: "Top Selling",
+      value: "Paracetamol",
+      icon: <StarIcon />,
+    },
+  ];
+
+  const summaryCards = [
+    {
+      title: "Total Sales",
+      value: "GH₵ 12,450",
+      change: "+12.5%",
+      description: "vs last month",
+      icon: <AttachMoneyIcon />,
+      type: "sales",
+    },
+    {
+      title: "Total Expenses",
+      value: "GH₵ 4,980",
+      change: "+5.2%",
+      description: "vs last month",
+      icon: <ReceiptLongIcon />,
+      type: "expenses",
+    },
+    {
+      title: "Net Profit",
+      value: "GH₵ 7,470",
+      change: "+18.4%",
+      description: "vs last month",
+      icon: <TrendingUpIcon />,
+      type: "profit",
+    },
+    {
+      title: "Total Orders",
+      value: "328",
+      change: "+8.7%",
+      description: "vs last month",
+      icon: <ShoppingCartIcon />,
+      type: "orders",
+    },
   ];
 
   return (
     <div className="dashboard-container">
 
-      {/* INVENTORY SUMMARY */}
-      <div className="inventory-summary-report">
-        <h2>Inventory Summary</h2>
+      {/* =========================
+          DASHBOARD HEADER
+      ========================== */}
+      {/* <div className="dashboard-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>
+            Welcome back! Here's what's happening with your business today.
+          </p>
+        </div>
+
+        <div className="dashboard-date">
+          <span>Overview</span>
+          <strong>Current Month</strong>
+        </div>
+      </div> */}
+
+      {/* =========================
+          KPI SUMMARY
+      ========================== */}
+      <div className="dashboard-summary">
+
+        {summaryCards.map((card, index) => (
+          <div
+            className={`dashboard-summary-card ${card.type}`}
+            key={index}
+          >
+            <div className="summary-card-top">
+              <div className="summary-icon">
+                {card.icon}
+              </div>
+
+              <span className="summary-change">
+                {card.change}
+              </span>
+            </div>
+
+            <div className="summary-content">
+              <span className="summary-title">
+                {card.title}
+              </span>
+
+              <h2>{card.value}</h2>
+
+              <span className="summary-description">
+                {card.description}
+              </span>
+            </div>
+          </div>
+        ))}
+
+      </div>
+
+      {/* =========================
+          INVENTORY SUMMARY
+      ========================== */}
+      <section className="dashboard-section">
+
+        <div className="section-header">
+          <div>
+            <h2>Inventory Overview</h2>
+            <p>Quick overview of your inventory status.</p>
+          </div>
+
+          <button className="view-all-btn">
+            View Inventory
+          </button>
+        </div>
 
         <div className="inventory-summary-list">
+
           {inventorySummary.map((item, index) => (
             <div
               key={index}
               className="inventory-summary-item"
               data-status={item.status}
             >
-              <Card name={item.status} value={item.value} />
+              <div className="inventory-icon">
+                {item.icon}
+              </div>
+
+              <div className="inventory-content">
+                <span>{item.status}</span>
+                <strong>{item.value}</strong>
+              </div>
             </div>
           ))}
+
         </div>
+
+      </section>
+
+      {/* =========================
+          CHARTS
+      ========================== */}
+      <div className="dashboard-charts">
+
+        <section className="chart-card">
+
+          <div className="section-header">
+            <div>
+              <h2>Sales Overview</h2>
+              <p>Sales performance over time.</p>
+            </div>
+
+            <select className="chart-select">
+              <option>Monthly</option>
+              <option>Weekly</option>
+              <option>Yearly</option>
+            </select>
+          </div>
+
+          <div className="chart-container">
+            <SalesChart />
+          </div>
+
+        </section>
+
+        <section className="chart-card">
+
+          <div className="section-header">
+            <div>
+              <h2>Expenses Overview</h2>
+              <p>Track your business expenses.</p>
+            </div>
+
+            <select className="chart-select">
+              <option>Monthly</option>
+              <option>Weekly</option>
+              <option>Yearly</option>
+            </select>
+          </div>
+
+          <div className="chart-container">
+            <ExpenesesReport />
+          </div>
+
+        </section>
+
       </div>
 
-      {/* FILTERS */}
-      {/* <div className="report-filters">
-        <div className="filter-group">
-          <label>Start Date</label>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
+      {/* =========================
+          RECENT SALES
+      ========================== */}
+      <section className="recent-section">
+
+        <div className="section-header">
+
+          <div>
+            <h2>Recent Sales Activity</h2>
+            <p>
+              Monitor your latest sales transactions.
+            </p>
+          </div>
+
+          <button className="view-all-btn">
+            View All Sales
+          </button>
+
         </div>
 
-        <div className="filter-group">
-          <label>End Date</label>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
+        <div className="sales-table-wrapper">
+          <CustomizedTables props={sales} />
         </div>
 
-        <div className="filter-group">
-          <label>View</label>
-          <select value={range} onChange={(e) => setRange(e.target.value)}>
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-        </div>
-      </div> */}
+      </section>
 
-      {/* RECENT ACTIVITY */}
-      <div className="recent-section">
-        <h2>Recent Sales Activity</h2>
-        <CustomizedTables props={sales} />
-      </div>
-
-
-      {/* SALES VS EXPENSES */}
-      {/* <div className="report-charts">
-        <div className="chart-card">
-          <h2>Sales Overview</h2>
-          <SalesChart />
-        </div>
-
-        <div className="chart-card">
-          <h2>Expenses Overview</h2>
-          <ExpenesesReport />
-        </div>
-      </div> */}
     </div>
   );
 };

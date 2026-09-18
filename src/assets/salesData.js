@@ -1,6 +1,7 @@
 const sales = [
   {
     id:1,
+    attendant:"Jone Doe",
     item: "Paracetamol",
     quantity: 20,
     date: "2024-10-01",
@@ -10,6 +11,7 @@ const sales = [
   },
   {
     id:2,
+    attendant:"Jone Doe",
     item: "Ibuprofen",
     quantity: 15,
     date: "2024-10-02",
@@ -19,6 +21,7 @@ const sales = [
   },
   {
     id:3,
+    attendant:"Jone Doe",
     item: "Aspirin",
     quantity: 30,
     date: "2024-10-03",
@@ -28,6 +31,7 @@ const sales = [
   },
   {
     id:4,
+    attendant:"Jone Doe",
     item: "Amoxicillin",
     quantity: 10,
     date: "2024-10-04",
@@ -37,6 +41,7 @@ const sales = [
   },
   {
     id:5,
+    attendant:"Jone Doe",
     item: "Cough Syrup",
     quantity: 25,
     date: "2024-10-05",
@@ -46,6 +51,7 @@ const sales = [
   },
   {
     id:6,
+    attendant:"Jone Doe",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -55,6 +61,7 @@ const sales = [
   },
   {
     id:7,
+    attendant:"Mary",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -64,6 +71,7 @@ const sales = [
   },
   {
     id:8,
+    attendant:"Mary",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -73,6 +81,7 @@ const sales = [
   },
   {
     id:9,
+    attendant:"Kofi",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -82,6 +91,7 @@ const sales = [
   },
   {
     id:10,
+    attendant:"Kofi",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -91,6 +101,7 @@ const sales = [
   },
   {
     id:11,
+    attendant:"Kofi",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -100,6 +111,7 @@ const sales = [
   },
   {
     id:12,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -109,6 +121,7 @@ const sales = [
   },
   {
     id:13,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -118,6 +131,7 @@ const sales = [
   },
   {
     id:14,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -127,6 +141,7 @@ const sales = [
   },
   {
     id:15,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -136,6 +151,7 @@ const sales = [
   },
   {
     id:16,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -145,6 +161,7 @@ const sales = [
   },
   {
     id:17,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -154,6 +171,7 @@ const sales = [
   },
   {
     id:18,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -163,6 +181,7 @@ const sales = [
   },
   {
     id:19,
+    attendant:"Admin",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -172,6 +191,7 @@ const sales = [
   },
   {
     id:20,
+    attendant:"Admin",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -181,6 +201,7 @@ const sales = [
   },
   {
     id:21,
+    attendant:"Admin",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -190,6 +211,7 @@ const sales = [
   },
   {
     id:22,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -199,6 +221,7 @@ const sales = [
   },
   {
     id:23,
+    attendant:"Max",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",
@@ -208,6 +231,7 @@ const sales = [
   },
   {
     id:24,
+    attendant:"Jone Doe",
     item: "Vitamin C",
     quantity: 40,
     date: "2024-10-06",

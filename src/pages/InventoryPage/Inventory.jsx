@@ -1,10 +1,21 @@
 import React from "react";
 import CustomizedTables from "../../components/Table";
 import "./Inventory.css";
-import supplies from "../../assets/inventoryData";
+
+
 import { medicationData } from "../../assets/medicine";
-import Button from "../../components/Button";
 import { supplierData } from "../../assets/suppliers";
+
+import { stock } from "../../assets/inventoryData";
+
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import AddIcon from "@mui/icons-material/Add";
+import SaveIcon from "@mui/icons-material/Save";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
+import RemoveShoppingCartIcon from "@mui/icons-material/RemoveShoppingCart";
 
 export const InventoryPage = () => {
   const [text, setText] = React.useState("ADD INVENTORY");
@@ -20,6 +31,7 @@ export const InventoryPage = () => {
 
   const handleClick = (e, row) => {
     e.preventDefault();
+
     setText("UPDATE INVENTORY");
 
     setFormData({
@@ -34,20 +46,30 @@ export const InventoryPage = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    supplies.push(formData);
-    console.log(supplies);
+    if (text === "ADD INVENTORY") {
+      //call api to add inventory to the database
+      stock.push(formData);
+      console.log("Inventory added:", formData);
+    } else {
+      console.log("Inventory updated:", formData);
+    }
 
-    restForm();
+    resetForm();
   };
 
-  const restForm = () => {
+  const resetForm = () => {
     setText("ADD INVENTORY");
+
     setFormData({
       itemName: "",
       quantity: "",
@@ -58,71 +80,429 @@ export const InventoryPage = () => {
     });
   };
 
+  const handleDelete = () => {
+    console.log("Delete inventory:", formData);
+
+    resetForm();
+  };
+
   return (
-    <div className="inventory-container">
-      <form className="inventory-form">
-        <label>Item Name:</label>
-        <select name="itemName" onChange={handleChange} value={formData.itemName}>
-          <option value="">Select Item</option>
-          {medicationData.map((med, index) => (
-            <option value={med.name} key={index}>
-              {med.name}
-            </option>
-          ))}
-        </select>
+    <div className="inventory-page">
 
-        <label>Quantity:</label>
-        <input
-          type="text"
-          name="quantity"
-          value={formData.quantity}
-          onChange={handleChange}
-          placeholder="Enter quantity"
-        />
+      {/* =================================
+          PAGE HEADER
+      ================================== */}
 
-        <label>Unit Price (GH₵):</label>
-        <input
-          type="text"
-          name="price"
-          value={formData.price}
-          onChange={handleChange}
-          placeholder="Enter price"
-        />
+      <div className="inventory-header">
 
-        <label>Expiry Date:</label>
-        <input
-          type="date"
-          name="expiryDate"
-          value={formData.expiryDate}
-          onChange={handleChange}
-        />
+        <div className="inventory-title">
 
-        <label>Supplier:</label>
-        <select name="supplier" onChange={handleChange} value={formData.supplier}>
-          <option value="">Select Supplier</option>
-          {supplierData.map((supplier, index) => (
-            <option value={supplier.name} key={index}>
-              {supplier.name}
-            </option>
-          ))}
-        </select>
+          <div className="inventory-title-icon">
+            <Inventory2Icon />
+          </div>
 
-        <label>Description:</label>
-        <textarea
-          name="description"
-          value={formData.description}
-          onChange={handleChange}
-          placeholder="Leave a note"
-        />
+          <div>
+            <h1>Inventory Management</h1>
 
-        <button type="submit" onClick={handleSubmit}>{text}</button>
+            <p>
+              Manage your products, stock levels, suppliers and inventory.
+            </p>
+          </div>
 
-        {text === "UPDATE INVENTORY" && <Button name="DELETE INVENTORY" />}
-      </form>
+        </div>
 
-      <div className="inventory-table">
-        <CustomizedTables props={supplies} selectedItem={handleClick} />
+        <button
+          type="button"
+          className="add-inventory-btn"
+          onClick={resetForm}
+        >
+          <AddIcon />
+          Add Inventory
+        </button>
+
       </div>
+
+
+      {/* =================================
+          INVENTORY STATS
+      ================================== */}
+
+      <div className="inventory-stats">
+
+        <div className="inventory-stat-card">
+
+          <div className="inventory-stat-icon blue">
+            <InventoryIcon />
+          </div>
+
+          <div>
+            <span>Total Items</span>
+            <strong>{stock.length}</strong>
+          </div>
+
+        </div>
+
+
+        <div className="inventory-stat-card">
+
+          <div className="inventory-stat-icon orange">
+            <WarningAmberIcon />
+          </div>
+
+          <div>
+            <span>Low Stock</span>
+            <strong>10</strong>
+          </div>
+
+        </div>
+
+
+        <div className="inventory-stat-card">
+
+          <div className="inventory-stat-icon red">
+            <RemoveShoppingCartIcon />
+          </div>
+
+          <div>
+            <span>Out of Stock</span>
+            <strong>5</strong>
+          </div>
+
+        </div>
+
+
+        <div className="inventory-stat-card">
+
+          <div className="inventory-stat-icon purple">
+            <Inventory2Icon />
+          </div>
+
+          <div>
+            <span>Expired</span>
+            <strong>2</strong>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      {/* =================================
+          MAIN CONTENT
+      ================================== */}
+
+      <div className="inventory-content">
+
+
+        {/* =================================
+            INVENTORY FORM
+        ================================== */}
+
+        <section className="inventory-form-card">
+
+          <div className="inventory-form-header">
+
+            <div className="form-header-icon">
+              <Inventory2Icon />
+            </div>
+
+            <div>
+              <h2>
+                {text === "ADD INVENTORY"
+                  ? "Add Inventory"
+                  : "Update Inventory"}
+              </h2>
+
+              <p>
+                {text === "ADD INVENTORY"
+                  ? "Add a new product to your inventory."
+                  : "Update the selected inventory item."}
+              </p>
+            </div>
+
+          </div>
+
+
+          <form
+            className="inventory-form"
+            onSubmit={handleSubmit}
+          >
+
+            {/* PRODUCT INFORMATION */}
+
+            <div className="form-section">
+
+              <div className="form-section-title">
+                <span>Product Information</span>
+              </div>
+
+
+              <div className="form-group">
+
+                <label htmlFor="itemName">
+                  Product Name
+                </label>
+
+                <select
+                  id="itemName"
+                  name="itemName"
+                  value={formData.itemName}
+                  onChange={handleChange}
+                  required
+                >
+
+                  <option value="">
+                    Select Product
+                  </option>
+
+                  {medicationData.map((med, index) => (
+                    <option
+                      value={med.name}
+                      key={index}
+                    >
+                      {med.name}
+                    </option>
+                  ))}
+
+                </select>
+
+              </div>
+
+
+              <div className="form-row">
+
+                <div className="form-group">
+
+                  <label htmlFor="quantity">
+                    Quantity
+                  </label>
+
+                  <input
+                    id="quantity"
+                    type="number"
+                    min="0"
+                    name="quantity"
+                    value={formData.quantity}
+                    onChange={handleChange}
+                    placeholder="Enter quantity"
+                    required
+                  />
+
+                </div>
+
+
+                <div className="form-group">
+
+                  <label htmlFor="price">
+                    Unit Price <span>GH₵</span> 
+                  </label>
+
+                  <div className="price-input">
+
+                    <input
+                      id="price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      name="price"
+                      value={formData.price}
+                      onChange={handleChange}
+                      placeholder="0.00"
+                      required
+                    />
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+
+            {/* SUPPLIER & EXPIRY */}
+
+            <div className="form-section">
+
+              <div className="form-section-title">
+                <span>Stock Details</span>
+              </div>
+
+
+              <div className="form-row">
+
+                <div className="form-group">
+
+                  <label htmlFor="supplier">
+                    Supplier
+                  </label>
+
+                  <select
+                    id="supplier"
+                    name="supplier"
+                    value={formData.supplier}
+                    onChange={handleChange}
+                    required
+                  >
+
+                    <option value="">
+                      Select Supplier
+                    </option>
+
+                    {supplierData.map((supplier, index) => (
+                      <option
+                        value={supplier.name}
+                        key={index}
+                      >
+                        {supplier.name}
+                      </option>
+                    ))}
+
+                  </select>
+
+                </div>
+
+
+                <div className="form-group">
+
+                  <label htmlFor="expiryDate">
+                    Expiry Date
+                  </label>
+
+                  <input
+                    id="expiryDate"
+                    type="date"
+                    name="expiryDate"
+                    value={formData.expiryDate}
+                    onChange={handleChange}
+                  />
+
+                </div>
+
+              </div>
+
+            </div>
+
+
+            {/* DESCRIPTION */}
+
+            <div className="form-section">
+
+              <div className="form-section-title">
+                <span>Additional Information</span>
+              </div>
+
+
+              <div className="form-group">
+
+                <label htmlFor="description">
+                  Description
+                </label>
+
+                <textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Add a note or description about this product..."
+                  rows="4"
+                />
+
+              </div>
+
+            </div>
+
+
+            {/* ACTIONS */}
+
+            <div className="inventory-form-actions">
+
+              <button
+                type="button"
+                className="reset-btn"
+                onClick={resetForm}
+              >
+                <RestartAltIcon />
+                Cancel
+              </button>
+
+
+              {text === "UPDATE INVENTORY" && (
+                <button
+                  type="button"
+                  className="delete-btn"
+                  onClick={handleDelete}
+                >
+                  <DeleteOutlineIcon />
+                  Delete
+                </button>
+              )}
+
+
+              <button
+                type="submit"
+                className="save-btn"
+              >
+
+                {text === "ADD INVENTORY" ? (
+                  <>
+                    <AddIcon />
+                    Add Inventory
+                  </>
+                ) : (
+                  <>
+                    <SaveIcon />
+                    Update Inventory
+                  </>
+                )}
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </section>
+
+
+        {/* =================================
+            INVENTORY TABLE
+        ================================== */}
+
+        <section className="inventory-table-card">
+
+          <div className="inventory-table-header">
+
+            <div>
+
+              <h2>Inventory List</h2>
+
+              <p>
+                View and manage all inventory items.
+              </p>
+
+            </div>
+
+            <div className="inventory-count">
+              {stock.length} Items
+            </div>
+
+          </div>
+
+
+          <div className="inventory-table-wrapper">
+
+            <CustomizedTables
+              props={stock}
+              selectedItem={handleClick}
+            />
+
+          </div>
+
+        </section>
+
+      </div>
+
     </div>
   );
 };

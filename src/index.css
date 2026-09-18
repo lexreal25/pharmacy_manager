@@ -1,9 +1,35 @@
+@import "tailwindcss";
 body {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
-/* html {
-  height: 100%;
-  width: 100%;
-} */
+
+@media print {
+  body {
+    margin: 0;
+    padding: 0;
+    background: white;
+  }
+
+  #root {
+    width: 100%;
+  }
+
+  .print\:hidden {
+    display: none !important;
+  }
+
+  #sales-receipt {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}
+

@@ -1,82 +1,100 @@
-import { Link } from "react-router-dom";
+import React from "react";
+import { NavLink } from "react-router-dom";
+
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import PeopleIcon from "@mui/icons-material/People";
-import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
+import Inventory2Icon from "@mui/icons-material/Inventory2";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import SettingsIcon from "@mui/icons-material/Settings";
-import LogoutIcon from "@mui/icons-material/Logout";
+import LocalShippingIcon from "@mui/icons-material/LocalShipping";
+import MoneyOffIcon from "@mui/icons-material/MoneyOff";
+import GroupIcon from "@mui/icons-material/Group";
 
-import "./Navigation.css";
-import { LocalShipping, MoneyOff } from "@mui/icons-material";
+const navigationItems = [
+  {
+    name: "Dashboard",
+    path: "/",
+    icon: DashboardIcon,
+  },
+  {
+    name: "Inventory",
+    path: "/inventory",
+    icon: InventoryIcon,
+  },
+  {
+    name: "Products",
+    path: "/products",
+    icon: Inventory2Icon,
+  },
+  {
+    name: "Sales",
+    path: "/sales",
+    icon: ShoppingCartIcon,
+  },
+  {
+    name: "Expenses",
+    path: "/expenses",
+    icon: MoneyOffIcon,
+  },
+  {
+    name: "Customers",
+    path: "/customers",
+    icon: PeopleIcon,
+  },
+  {
+    name: "Suppliers",
+    path: "/suppliers",
+    icon: LocalShippingIcon,
+  },
+  {
+    name: "Users",
+    path: "/users",
+    icon: GroupIcon,
+  },
+  {
+    name: "Reports",
+    path: "/report",
+    icon: BarChartIcon,
+  },
+  {
+    name: "Settings",
+    path: "/settings",
+    icon: SettingsIcon,
+  },
+];
 
-export const Navigation = () => {
+export const Navigation = ({ isCollapsed }) => {
   return (
-    <div className="nav-layout">
-      <ul>
-        <li className="list-item">
-          <Link to="/dashboard" className="link">
-            <DashboardIcon />
-            <span>Dashboard</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/inventory" className="link">
-            <InventoryIcon />
-            <span>Inventory</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/sales" className="link">
-            <ShoppingCartIcon />
-            <span>Sales</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/sales" className="link">
-            <MoneyOff />
-            <span>Expenses</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/customers" className="link">
-            <PeopleIcon />
-            <span>Customers</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/medicine" className="link">
-            <LocalPharmacyIcon />
-            <span>Medicine</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/suppliers" className="link">
-            <LocalShipping />
-            <span>Suppliers</span>
-          </Link>
-        </li>
+    <nav className="space-y-2">
+      {navigationItems.map((item) => {
+        const Icon = item.icon;
 
-        <li className="list-item">
-          <Link to="/report" className="link">
-            <BarChartIcon />
-            <span>Reports</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link to="/settings" className="link">
-            <SettingsIcon />
-            <span>Settings</span>
-          </Link>
-        </li>
-        <li className="list-item">
-          <Link className="link" to="/logout">
-            <LogoutIcon />
-            <span>Logout</span>
-          </Link>
-        </li>
-      </ul>
-    </div>
+        return (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            title={isCollapsed ? item.name : ""}
+            className={({ isActive }) =>
+              `
+              flex items-center rounded-lg px-3 py-3 text-sm
+              transition-all duration-200
+              ${
+                isActive
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-slate-300 hover:bg-blue-600/30 hover:text-white"
+              }
+              ${isCollapsed ? "justify-center" : "gap-3"}
+              `
+            }
+          >
+            <Icon fontSize="small" />
+
+            {!isCollapsed && <span>{item.name}</span>}
+          </NavLink>
+        );
+      })}
+    </nav>
   );
 };

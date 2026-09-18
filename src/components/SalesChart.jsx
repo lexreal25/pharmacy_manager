@@ -30,7 +30,7 @@ export default function SalesChart() {
         series={[
           {
             dataKey: "sales2024",
-            label: "Income (GHS) 2024",
+            label: "Income (GH₵) 2024",
             color: "#1E3A8A",
             curve: "smooth",
             lineWidth: 3,

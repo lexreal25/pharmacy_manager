@@ -1,4 +1,4 @@
-const supplies = [
+export const stock = [
   {
     id:1,
     itemName: "Paracetamol",
@@ -172,7 +172,7 @@ const supplies = [
   },
   {
     id:21,
-    itemName: "Vitamin C",
+    itemName: "Vitamin D",
     quantity: 233,
     price: 5.0,
     supplier: "HealthPlus",
@@ -181,4 +181,3 @@ const supplies = [
   },
   
 ];
-export default supplies;
