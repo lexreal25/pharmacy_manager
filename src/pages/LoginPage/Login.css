@@ -1,19 +1,22 @@
 /* =========================================
-   PAGE
+   GLOBAL STYLES
 ========================================= */
-
-body {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-
-  font-family: Arial, Helvetica, sans-serif;
-
-  background: #f3f6fc;
-}
 
 * {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f3f6fc;
 }
 
 
@@ -22,48 +25,34 @@ body {
 ========================================= */
 
 .login-container {
-  width: 80vw;
-  height: 80vh;
-  /* max-width: 1370px; */
-
-  /* min-height: 840px; */
-
-  margin: 50px auto; 
-  border-radius:12px;
-
   display: flex;
   flex-direction: row;
+
+  width: min(80vw, 1370px);
+  min-height: 80vh;
+
+  margin: 50px auto;
 
   overflow: hidden;
 
   background: #ffffff;
+  border-radius: 12px;
 
-  /* border-radius: 22px; */
-
-  box-shadow:
-    0 20px 60px rgba(20, 45, 80, 0.12);
+  box-shadow: 0 20px 60px rgba(20, 45, 80, 0.12);
 }
 
 
 /* =========================================
-   LEFT SIDE
+   LEFT SECTION
 ========================================= */
 
 .login-left-section {
   flex: 1;
-
   width: 50%;
-  /* min-height: 840px; */
 
   overflow: hidden;
-
-  /* background: #061b35; */
+  background: #f8faff;
 }
-
-
-/* =========================================
-   LEFT IMAGE
-========================================= */
 
 .login-left-section img {
   display: block;
@@ -72,28 +61,54 @@ body {
   height: 100%;
 
   object-fit: contain;
-
   object-position: center;
 }
 
 
 /* =========================================
-   RIGHT SIDE
+   RIGHT SECTION
 ========================================= */
 
 .login-right-section {
   flex: 1;
-
   width: 50%;
-  /* min-height: 840px; */
 
-  padding: 100px 80px;
+  padding: 70px 80px;
 
   display: flex;
   flex-direction: column;
   justify-content: center;
 
   background: #ffffff;
+}
+
+
+/* =========================================
+   SIGN UP LINK
+========================================= */
+
+.sign-up {
+  display: flex;
+  justify-content: flex-end;
+
+  margin-bottom: 45px;
+}
+
+.sign-up p {
+  margin: 0;
+
+  color: #6c7d96;
+  font-size: 14px;
+}
+
+.sign-up a {
+  color: #1745a5;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sign-up a:hover {
+  text-decoration: underline;
 }
 
 
@@ -109,11 +124,9 @@ body {
   margin: 0;
 
   font-family: Georgia, "Times New Roman", serif;
-
   font-size: 56px;
-  line-height: 1.1;
-
   font-weight: 700;
+  line-height: 1.1;
 
   color: #172a45;
 }
@@ -121,11 +134,28 @@ body {
 .login-form-header p {
   margin: 12px 0 0;
 
-  font-size: 16px;
-
-  line-height: 1.5;
-
   color: #6c7d96;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.login-error {
+  margin-bottom: 22px;
+  padding: 12px 14px;
+
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 
@@ -142,11 +172,9 @@ body {
 
   margin-bottom: 10px;
 
-  font-size: 15px;
-
-  font-weight: 700;
-
   color: #1d2d43;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 
@@ -156,28 +184,20 @@ body {
 
 .input-wrapper {
   position: relative;
-
   width: 100%;
 }
 
-
-/* =========================================
-   INPUT ICON
-========================================= */
-
 .input-icon {
   position: absolute;
-
-  left: 18px;
+  left: 17px;
   top: 50%;
+
+  z-index: 2;
 
   transform: translateY(-50%);
 
-  font-size: 19px;
-
   color: #263b57;
-
-  z-index: 2;
+  font-size: 20px;
 
   pointer-events: none;
 }
@@ -193,19 +213,19 @@ body {
 
   padding: 0 55px;
 
-  border: 1px solid #cbd8e8;
-
-  border-radius: 9px;
-
   outline: none;
 
-  background: #ffffff;
+  border: 1px solid #cbd8e8;
+  border-radius: 9px;
 
+  background: #ffffff;
   color: #1d2d43;
 
   font-size: 15px;
 
-  transition: all 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .input-wrapper input::placeholder {
@@ -215,39 +235,39 @@ body {
 .input-wrapper input:focus {
   border-color: #294ca3;
 
-  box-shadow:
-    0 0 0 3px rgba(41, 76, 163, 0.1);
+  box-shadow: 0 0 0 3px rgba(41, 76, 163, 0.1);
 }
 
 
 /* =========================================
-   PASSWORD EYE BUTTON
+   PASSWORD TOGGLE
 ========================================= */
 
 .password-toggle {
   position: absolute;
-
   right: 15px;
   top: 50%;
-
-  transform: translateY(-50%);
-
-  width: 30px;
-  height: 30px;
-
-  padding: 0;
 
   display: flex;
   align-items: center;
   justify-content: center;
 
-  border: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
 
+  transform: translateY(-50%);
+
+  border: none;
   background: transparent;
 
   color: #263b57;
 
   cursor: pointer;
+}
+
+.password-toggle:hover {
+  color: #1745a5;
 }
 
 .password-toggle svg {
@@ -262,9 +282,10 @@ body {
 
 .login-options {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
+
+  gap: 15px;
 
   margin: 4px 0 32px;
 }
@@ -276,27 +297,24 @@ body {
 
 .remember-me {
   display: flex;
-
   align-items: center;
 
   gap: 9px;
 
-  font-size: 14px;
-
   color: #26364c;
+  font-size: 14px;
 
   cursor: pointer;
 }
 
 .remember-me input {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 
   margin: 0;
 
-  cursor: pointer;
-
   accent-color: #25469e;
+  cursor: pointer;
 }
 
 
@@ -308,13 +326,11 @@ body {
   padding: 0;
 
   border: none;
-
   background: transparent;
 
   color: #1745a5;
 
   font-size: 14px;
-
   font-weight: 600;
 
   cursor: pointer;
@@ -334,33 +350,37 @@ body {
   height: 57px;
 
   border: none;
-
   border-radius: 9px;
 
   background: #25469e;
-
   color: #ffffff;
 
   font-size: 16px;
-
   font-weight: 700;
 
   cursor: pointer;
 
-  transition: all 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.login-button:hover {
+.login-button:hover:not(:disabled) {
   background: #1d3b8c;
 
   transform: translateY(-1px);
 
-  box-shadow:
-    0 8px 20px rgba(37, 70, 158, 0.2);
+  box-shadow: 0 8px 20px rgba(37, 70, 158, 0.2);
 }
 
-.login-button:active {
+.login-button:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.login-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 
@@ -369,38 +389,35 @@ body {
 ========================================= */
 
 @media screen and (max-width: 1000px) {
-
   .login-container {
-    /* margin: 25px; */
-    height: auto;
-    border-radius:10px;
-    /* min-height: auto; */
+    width: min(90vw, 650px);
+    min-height: auto;
+
+    margin: 25px auto;
 
     flex-direction: column;
-
-    max-width: 650px;
   }
 
   .login-left-section {
     width: 100%;
-
-    /* min-height: 400px; */
-
-    height: 100px;
+    height: 180px;
   }
+
   .login-left-section img {
     width: 100%;
-    height: 50%;
+    height: 100%;
 
-    object-fit: cover;
+    object-fit: contain;
   }
 
   .login-right-section {
     width: 100%;
 
-    min-height: auto;
+    padding: 45px 50px;
+  }
 
-    padding: 60px 50px;
+  .sign-up {
+    margin-bottom: 35px;
   }
 }
 
@@ -410,31 +427,30 @@ body {
 ========================================= */
 
 @media screen and (max-width: 600px) {
-
   body {
     background: #ffffff;
   }
 
   .login-container {
     width: 100%;
-
     min-height: 100vh;
 
     margin: 0;
 
     border-radius: 0;
-
     box-shadow: none;
   }
 
   .login-left-section {
-    min-height: 280px;
-
-    height: 280px;
+    height: 240px;
   }
 
   .login-right-section {
-    padding: 45px 25px;
+    padding: 35px 25px;
+  }
+
+  .sign-up {
+    margin-bottom: 35px;
   }
 
   .login-form-header {
@@ -450,7 +466,7 @@ body {
   }
 
   .login-options {
-    gap: 15px;
+    align-items: flex-start;
   }
 }
 
@@ -460,15 +476,12 @@ body {
 ========================================= */
 
 @media screen and (max-width: 400px) {
-
   .login-left-section {
-    min-height: 230px;
-
-    height: 230px;
+    height: 200px;
   }
 
   .login-right-section {
-    padding: 35px 20px;
+    padding: 30px 20px;
   }
 
   .login-form-header h1 {
@@ -477,7 +490,6 @@ body {
 
   .login-options {
     flex-direction: column;
-
     align-items: flex-start;
   }
 }

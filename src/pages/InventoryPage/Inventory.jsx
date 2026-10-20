@@ -1,12 +1,8 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import CustomizedTables from "../../components/Table";
 import "./Inventory.css";
 
-
-import { medicationData } from "../../assets/medicine";
 import { supplierData } from "../../assets/suppliers";
-
-import { stock } from "../../assets/inventoryData";
 
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import AddIcon from "@mui/icons-material/Add";
@@ -16,12 +12,16 @@ import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import RemoveShoppingCartIcon from "@mui/icons-material/RemoveShoppingCart";
+import { getProductsApi } from "../../api/productsApi";
+import { createInventoryApi, getInventoryApi } from "../../api/inventoryApi";
 
 export const InventoryPage = () => {
   const [text, setText] = React.useState("ADD INVENTORY");
+  const [product, setProducts] = useState([]);
+  const [stock, setStock] = useState([]);
 
   const [formData, setFormData] = React.useState({
-    itemName: "",
+    productId: "",
     quantity: "",
     price: "",
     expiryDate: "",
@@ -29,13 +29,65 @@ export const InventoryPage = () => {
     supplier: "",
   });
 
+  const getProducts = async () => {
+    try {
+      //fetch all products from the database
+      const products = await getProductsApi();
+      setProducts(products);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+  const getInventory = async () => {
+    try {
+      const inventories = await getInventoryApi();
+      setStock(inventories);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+ 
+  const inventoryTableData = stock.map((row) => ({
+    _id: row._id,
+    productName: row.productId?.item ?? "Unknown product",
+    category: row.productId?.category ?? "N/A",
+    quantity: row.quantity,
+    price: `GH₵ ${row.price.toFixed(2)}`,
+    expiryDate: new Date(row.expiryDate).toLocaleDateString(),
+    supplier: row.supplier,
+    stockStatus: row.stockStatus,
+  }));
+
+   useEffect(() => {
+    getProducts();
+    getInventory();
+  }, []);
+
+
+  const createInventory = async () => {
+    // e.preventDefault();
+
+    const inventory = await createInventoryApi(formData);
+    setFormData({
+      productId: "",
+      price: "",
+      quantity: "",
+      description: "",
+      expiryDate: "",
+      supplier: "",
+    });
+    return inventory;
+  };
+
   const handleClick = (e, row) => {
     e.preventDefault();
 
     setText("UPDATE INVENTORY");
 
     setFormData({
-      itemName: row.itemName || "",
+      productId: row.productId || "",
       quantity: row.quantity || "",
       price: row.price || "",
       expiryDate: row.expiryDate || "",
@@ -46,7 +98,6 @@ export const InventoryPage = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     setFormData((prev) => ({
       ...prev,
       [name]: value,
@@ -58,8 +109,8 @@ export const InventoryPage = () => {
 
     if (text === "ADD INVENTORY") {
       //call api to add inventory to the database
-      stock.push(formData);
-      console.log("Inventory added:", formData);
+      createInventory();
+      inventoryTableData;
     } else {
       console.log("Inventory updated:", formData);
     }
@@ -71,7 +122,7 @@ export const InventoryPage = () => {
     setText("ADD INVENTORY");
 
     setFormData({
-      itemName: "",
+      productId: "",
       quantity: "",
       price: "",
       expiryDate: "",
@@ -88,15 +139,12 @@ export const InventoryPage = () => {
 
   return (
     <div className="inventory-page">
-
       {/* =================================
           PAGE HEADER
       ================================== */}
 
       <div className="inventory-header">
-
         <div className="inventory-title">
-
           <div className="inventory-title-icon">
             <Inventory2Icon />
           </div>
@@ -104,33 +152,22 @@ export const InventoryPage = () => {
           <div>
             <h1>Inventory Management</h1>
 
-            <p>
-              Manage your products, stock levels, suppliers and inventory.
-            </p>
+            <p>Manage your products, stock levels, suppliers and inventory.</p>
           </div>
-
         </div>
 
-        <button
-          type="button"
-          className="add-inventory-btn"
-          onClick={resetForm}
-        >
+        <button type="button" className="add-inventory-btn" onClick={resetForm}>
           <AddIcon />
           Add Inventory
         </button>
-
       </div>
-
 
       {/* =================================
           INVENTORY STATS
       ================================== */}
 
       <div className="inventory-stats">
-
         <div className="inventory-stat-card">
-
           <div className="inventory-stat-icon blue">
             <InventoryIcon />
           </div>
@@ -139,12 +176,9 @@ export const InventoryPage = () => {
             <span>Total Items</span>
             <strong>{stock.length}</strong>
           </div>
-
         </div>
 
-
         <div className="inventory-stat-card">
-
           <div className="inventory-stat-icon orange">
             <WarningAmberIcon />
           </div>
@@ -153,12 +187,9 @@ export const InventoryPage = () => {
             <span>Low Stock</span>
             <strong>10</strong>
           </div>
-
         </div>
 
-
         <div className="inventory-stat-card">
-
           <div className="inventory-stat-icon red">
             <RemoveShoppingCartIcon />
           </div>
@@ -167,12 +198,9 @@ export const InventoryPage = () => {
             <span>Out of Stock</span>
             <strong>5</strong>
           </div>
-
         </div>
 
-
         <div className="inventory-stat-card">
-
           <div className="inventory-stat-icon purple">
             <Inventory2Icon />
           </div>
@@ -181,27 +209,20 @@ export const InventoryPage = () => {
             <span>Expired</span>
             <strong>2</strong>
           </div>
-
         </div>
-
       </div>
-
 
       {/* =================================
           MAIN CONTENT
       ================================== */}
 
       <div className="inventory-content">
-
-
         {/* =================================
             INVENTORY FORM
         ================================== */}
 
         <section className="inventory-form-card">
-
           <div className="inventory-form-header">
-
             <div className="form-header-icon">
               <Inventory2Icon />
             </div>
@@ -219,63 +240,38 @@ export const InventoryPage = () => {
                   : "Update the selected inventory item."}
               </p>
             </div>
-
           </div>
 
-
-          <form
-            className="inventory-form"
-            onSubmit={handleSubmit}
-          >
-
+          <form className="inventory-form" onSubmit={handleSubmit}>
             {/* PRODUCT INFORMATION */}
 
             <div className="form-section">
-
               <div className="form-section-title">
                 <span>Product Information</span>
               </div>
 
-
               <div className="form-group">
-
-                <label htmlFor="itemName">
-                  Product Name
-                </label>
+                <label htmlFor="productId">Product Name</label>
 
                 <select
-                  id="itemName"
-                  name="itemName"
-                  value={formData.itemName}
+                  id="productId"
+                  name="productId"
+                  value={formData.productId}
                   onChange={handleChange}
                   required
                 >
-
-                  <option value="">
-                    Select Product
-                  </option>
-
-                  {medicationData.map((med, index) => (
-                    <option
-                      value={med.name}
-                      key={index}
-                    >
-                      {med.name}
+                  <option value="">Select Product</option>
+                  {product?.map((item) => (
+                    <option value={item._id} key={item._id}>
+                      {item.item}
                     </option>
                   ))}
-
                 </select>
-
               </div>
 
-
               <div className="form-row">
-
                 <div className="form-group">
-
-                  <label htmlFor="quantity">
-                    Quantity
-                  </label>
+                  <label htmlFor="quantity">Quantity</label>
 
                   <input
                     id="quantity"
@@ -287,18 +283,14 @@ export const InventoryPage = () => {
                     placeholder="Enter quantity"
                     required
                   />
-
                 </div>
 
-
                 <div className="form-group">
-
                   <label htmlFor="price">
-                    Unit Price <span>GH₵</span> 
+                    Unit Price <span>GH₵</span>
                   </label>
 
                   <div className="price-input">
-
                     <input
                       id="price"
                       type="number"
@@ -310,32 +302,21 @@ export const InventoryPage = () => {
                       placeholder="0.00"
                       required
                     />
-
                   </div>
-
                 </div>
-
               </div>
-
             </div>
-
 
             {/* SUPPLIER & EXPIRY */}
 
             <div className="form-section">
-
               <div className="form-section-title">
                 <span>Stock Details</span>
               </div>
 
-
               <div className="form-row">
-
                 <div className="form-group">
-
-                  <label htmlFor="supplier">
-                    Supplier
-                  </label>
+                  <label htmlFor="supplier">Supplier</label>
 
                   <select
                     id="supplier"
@@ -344,30 +325,18 @@ export const InventoryPage = () => {
                     onChange={handleChange}
                     required
                   >
-
-                    <option value="">
-                      Select Supplier
-                    </option>
+                    <option value="">Select Supplier</option>
 
                     {supplierData.map((supplier, index) => (
-                      <option
-                        value={supplier.name}
-                        key={index}
-                      >
+                      <option value={supplier.name} key={index}>
                         {supplier.name}
                       </option>
                     ))}
-
                   </select>
-
                 </div>
 
-
                 <div className="form-group">
-
-                  <label htmlFor="expiryDate">
-                    Expiry Date
-                  </label>
+                  <label htmlFor="expiryDate">Expiry Date</label>
 
                   <input
                     id="expiryDate"
@@ -376,28 +345,19 @@ export const InventoryPage = () => {
                     value={formData.expiryDate}
                     onChange={handleChange}
                   />
-
                 </div>
-
               </div>
-
             </div>
-
 
             {/* DESCRIPTION */}
 
             <div className="form-section">
-
               <div className="form-section-title">
                 <span>Additional Information</span>
               </div>
 
-
               <div className="form-group">
-
-                <label htmlFor="description">
-                  Description
-                </label>
+                <label htmlFor="description">Description</label>
 
                 <textarea
                   id="description"
@@ -407,25 +367,16 @@ export const InventoryPage = () => {
                   placeholder="Add a note or description about this product..."
                   rows="4"
                 />
-
               </div>
-
             </div>
-
 
             {/* ACTIONS */}
 
             <div className="inventory-form-actions">
-
-              <button
-                type="button"
-                className="reset-btn"
-                onClick={resetForm}
-              >
+              <button type="button" className="reset-btn" onClick={resetForm}>
                 <RestartAltIcon />
                 Cancel
               </button>
-
 
               {text === "UPDATE INVENTORY" && (
                 <button
@@ -438,12 +389,7 @@ export const InventoryPage = () => {
                 </button>
               )}
 
-
-              <button
-                type="submit"
-                className="save-btn"
-              >
-
+              <button type="submit" className="save-btn">
                 {text === "ADD INVENTORY" ? (
                   <>
                     <AddIcon />
@@ -455,54 +401,34 @@ export const InventoryPage = () => {
                     Update Inventory
                   </>
                 )}
-
               </button>
-
             </div>
-
           </form>
-
         </section>
-
 
         {/* =================================
             INVENTORY TABLE
         ================================== */}
 
         <section className="inventory-table-card">
-
           <div className="inventory-table-header">
-
             <div>
-
               <h2>Inventory List</h2>
 
-              <p>
-                View and manage all inventory items.
-              </p>
-
+              <p>View and manage all inventory items.</p>
             </div>
 
-            <div className="inventory-count">
-              {stock.length} Items
-            </div>
-
+            <div className="inventory-count">{stock.length} Items</div>
           </div>
-
 
           <div className="inventory-table-wrapper">
-
             <CustomizedTables
-              props={stock}
+              props={inventoryTableData}
               selectedItem={handleClick}
             />
-
           </div>
-
         </section>
-
       </div>
-
     </div>
   );
 };

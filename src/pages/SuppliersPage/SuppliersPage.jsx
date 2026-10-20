@@ -14,7 +14,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import InventoryIcon from "@mui/icons-material/Inventory";
 
-export const SuppliersPage = () => {
+export const Suppliers= () => {
   const [text, setText] = useState("ADD SUPPLIER");
 
   const [formData, setFormData] = useState({
@@ -609,5 +609,3 @@ export const SuppliersPage = () => {
     </div>
   );
 };
-
-export default SuppliersPage;

@@ -522,13 +522,13 @@
 .delete-user-btn {
   border: 1px solid #fecaca;
 
-  background: #fff;
+  /* background: #fff; */
 
-  color: #dc2626;
+  background-color: #dc2626 !important;
 }
 
 .delete-user-btn:hover {
-  background: #fef2f2;
+  background-color: #dc2626;
 
   border-color: #fca5a5;
 }

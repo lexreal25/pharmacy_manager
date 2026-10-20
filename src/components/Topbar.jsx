@@ -4,6 +4,10 @@ import { Search, Bell, ChevronDown } from "lucide-react";
 import NameComponent from "./NameComponent";
 
 const Topbar = () => {
+  const user = JSON.parse(localStorage.getItem("user"));
+  
+  const initials = user.firstName.charAt(0) + user.lastName.charAt(0);
+
   const location = useLocation();
 
   const showSearch = location.pathname !== "/dashboard";
@@ -56,17 +60,17 @@ const Topbar = () => {
 
         {/* User Profile */}
         <button className="flex items-center gap-2 rounded-lg p-1.5 transition hover:bg-slate-100">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 text-sm font-bold text-white">
-            A
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-blue-500 to-cyan-400 text-xs font-bold text-white">
+            {initials.toUpperCase()}
           </div>
 
           <div className="hidden text-left lg:block">
             <p className="text-sm font-semibold text-slate-700">
-              Admin User
+              {user.username}
             </p>
 
             <p className="text-xs text-slate-400">
-              Administrator
+              {user.role.toUpperCase()}
             </p>
           </div>
 

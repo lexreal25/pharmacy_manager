@@ -1,10 +1,23 @@
 import React, { useState } from "react";
 import { Menu, X, LogOut } from "lucide-react";
 import { Navigation } from "../pages/Navigation/Navigation.jsx";
+import { useNavigate } from "react-router";
+import { logOutUser } from "../api/authApi.js";
 
 const Sidebar = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const navigate = useNavigate();
 
+  //Function to handle logout
+  const handleLogout = async (e) => {
+    e.preventDefault();
+    try {
+      await logOutUser();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.log("Logout failed!", error.message);
+    }
+  };
   return (
     <>
       {/* Mobile Menu Button */}
@@ -62,14 +75,11 @@ const Sidebar = () => {
         {/* Logout */}
         <div className="border-t border-white/10 p-3">
           <button
-            onClick={() => {
-              // Add your logout logic here
-              console.log("Logging out...");
-            }}
+            onClick={handleLogout}
             className={`
               flex w-full items-center rounded-lg px-3 py-3
               text-sm text-slate-300 transition hover:bg-red-500/20
-              hover:text-red-400
+              hover:text-red-400 cursor-pointer
               ${isCollapsed ? "justify-center" : "gap-3"}
             `}
           >

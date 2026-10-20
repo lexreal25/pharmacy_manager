@@ -430,7 +430,7 @@ export const Report = () => {
             <StarIcon className="text-orange-500" />
           </div>
 
-          <div className="rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 p-5">
+          <div className="rounded-xl bg-linear-to-br from-blue-50 to-cyan-50 p-5">
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm">
               <Inventory2Icon />
             </div>
@@ -528,5 +528,3 @@ export const Report = () => {
     </div>
   );
 };
-
-export default Report;

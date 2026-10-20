@@ -1,10 +1,10 @@
-import React from "react";
-import sales from "../../assets/salesData";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import salesData from "../../assets/salesData";
 import CustomizedTables from "../../components/Table";
-import { medicationData } from "../../assets/medicine";
 import Receipt from "../Receipt/Receipt";
-import "./SalesPage.css";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import { getInventoryApi } from "../../api/inventoryApi";
+import { createSalesApi } from "../../api/salesApi";
+
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
@@ -13,161 +13,351 @@ import SaveIcon from "@mui/icons-material/Save";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import VisibilityIcon from "@mui/icons-material/Visibility";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 
-export const SalesPage = () => {
-  const TAX_RATE = 0.13;
+import "./SalesPage.css";
 
-  const [text, setText] = React.useState("ADD SALE");
+const TAX_RATE = 0.13;
 
-  const [formData, setFormData] = React.useState({
-    customername: "",
-    itemname: "",
-    quantitysold: "",
-    price: "",
-    discount: "",
-    totalamount: "",
-    description: "",
+const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+const formatMoney = (value) =>
+  `GH₵ ${Number(value || 0).toLocaleString("en-GH", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
+const getInventoryRecords = (response) => {
+
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.data)) return response.data.data;
+  return [];
+};
+
+const getSavedSale = (response) =>
+  response?.data?.data ?? response?.data ?? response;
+
+export const Sales = () => {
+  const [stock, setStock] = useState([]);
+  const [transactions, setTransactions] = useState(salesData);
+
+  const [customerName, setCustomerName] = useState("");
+  const [description, setDescription] = useState("");
+  const [discount, setDiscount] = useState("0");
+
+  const [selectedInventoryId, setSelectedInventoryId] = useState("");
+  const [quantityToAdd, setQuantityToAdd] = useState(1);
+  const [cart, setCart] = useState([]);
+
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [inventoryError, setInventoryError] = useState("");
+  const [saleError, setSaleError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const [showReceipt, setShowReceipt] = useState(false);
+  const [currentSale, setCurrentSale] = useState(null);
+
+  const [selectedSale, setSelectedSale] = useState(null);
+
+  const loadInventory = useCallback(async () => {
+    try {
+      setInventoryLoading(true);
+      setInventoryError("");
+
+      const response = await getInventoryApi();
+      setStock(getInventoryRecords(response));
+    } catch (error) {
+      setInventoryError(
+        error instanceof Error ? error.message : "Unable to load inventory.",
+      );
+    } finally {
+      setInventoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInventory();
+  }, [loadInventory]);
+
+  const selectedInventory = stock.find(
+    (item) => item._id === selectedInventoryId,
+  );
+
+  const subtotal = useMemo(
+    () =>
+      roundMoney(
+        cart.reduce((sum, item) => sum + item.quantity * item.price, 0),
+      ),
+    [cart],
+  );
+
+  const discountAmount = Number(discount);
+  const discountValid =
+    Number.isFinite(discountAmount) &&
+    discountAmount >= 0 &&
+    discountAmount <= subtotal;
+
+  const validDiscount = discountValid ? roundMoney(discountAmount) : 0;
+
+  const taxableAmount = roundMoney(subtotal - validDiscount);
+  const tax = roundMoney(taxableAmount * TAX_RATE);
+  const total = roundMoney(taxableAmount + tax);
+
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const availableProducts = stock.filter((item) => {
+    if (Number(item.quantity) <= 0) return false;
+
+    if (!item.expiryDate) return true;
+
+    const expiryTime = new Date(item.expiryDate).getTime();
+
+    return Number.isFinite(expiryTime) && expiryTime > Date.now();
   });
 
-  /* =========================================================
-     CALCULATE SALE
-     ========================================================= */
+  const addToCart = () => {
+    setSaleError("");
+    setSuccessMessage("");
 
-  const calculateTotal = (data) => {
-    const quantity = Number(data.quantitysold) || 0;
-    const price = Number(data.price) || 0;
-    const discount = Number(data.discount) || 0;
+    if (!selectedInventory) {
+      setSaleError("Please select a product.");
+      return;
+    }
 
-    const subtotal = quantity * price;
+    if (!Number.isInteger(Number(quantityToAdd)) || Number(quantityToAdd) < 1) {
+      setSaleError("Quantity must be a positive whole number.");
+      return;
+    }
 
-    const tax = (subtotal - discount) * TAX_RATE;
+    const expiryTime = selectedInventory.expiryDate
+      ? new Date(selectedInventory.expiryDate).getTime()
+      : null;
 
-    const total = subtotal - discount + tax;
+    if (expiryTime !== null && expiryTime <= Date.now()) {
+      setSaleError("This product has expired.");
+      return;
+    }
 
-    return {
-      subtotal,
-      tax,
-      total: total > 0 ? total : 0,
-    };
-  };
+    const existing = cart.find(
+      (item) => item.inventoryId === selectedInventory._id,
+    );
 
-  const { subtotal, tax, total } = calculateTotal(formData);
+    const requestedQuantity = (existing?.quantity ?? 0) + Number(quantityToAdd);
 
-  /* =========================================================
-     HANDLE INPUT
-     ========================================================= */
+    if (requestedQuantity > Number(selectedInventory.quantity)) {
+      setSaleError(
+        `Only ${selectedInventory.quantity} units are available for ${selectedInventory.productId?.item}.`,
+      );
+      return;
+    }
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+    setCart((previous) => {
+      const found = previous.find(
+        (item) => item.inventoryId === selectedInventory._id,
+      );
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
+      if (found) {
+        return previous.map((item) =>
+          item.inventoryId === selectedInventory._id
+            ? { ...item, quantity: requestedQuantity }
+            : item,
+        );
+      }
 
-  /* =========================================================
-     SELECT SALE
-     ========================================================= */
-
-  const handleClick = (e, row) => {
-    e.preventDefault();
-
-    setText("UPDATE SALE");
-
-    setFormData({
-      customername: row.customername || "",
-      itemname: row.itemname || "",
-      quantitysold: row.quantitysold || "",
-      price: row.price || "",
-      discount: row.discount || "",
-      totalamount: row.totalamount || "",
-      description: row.description || "",
+      return [
+        ...previous,
+        {
+          inventoryId: selectedInventory._id,
+          productId: selectedInventory.productId?._id,
+          itemname: selectedInventory.productId?.item ?? "Product",
+          quantity: Number(quantityToAdd),
+          price: Number(selectedInventory.price),
+        },
+      ];
     });
+
+    setSelectedInventoryId("");
+    setQuantityToAdd(1);
   };
 
-  /* =========================================================
-     RESET
-     ========================================================= */
+  const updateCartQuantity = (inventoryId, value) => {
+    setSaleError("");
+
+    const quantity = Number(value);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      setSaleError("Quantity must be at least 1.");
+      return;
+    }
+
+    const inventory = stock.find((item) => item._id === inventoryId);
+
+    if (!inventory || quantity > Number(inventory.quantity)) {
+      setSaleError("Quantity exceeds available inventory.");
+      return;
+    }
+
+    setCart((previous) =>
+      previous.map((item) =>
+        item.inventoryId === inventoryId ? { ...item, quantity } : item,
+      ),
+    );
+  };
+
+  const removeFromCart = (inventoryId) => {
+    setCart((previous) =>
+      previous.filter((item) => item.inventoryId !== inventoryId),
+    );
+    setSaleError("");
+  };
 
   const resetForm = () => {
-    setFormData({
-      customername: "",
-      itemname: "",
-      quantitysold: "",
-      price: "",
-      discount: "",
-      totalamount: "",
-      description: "",
-    });
-
-    setText("ADD SALE");
+    setCustomerName("");
+    setDescription("");
+    setDiscount("0");
+    setSelectedInventoryId("");
+    setQuantityToAdd(1);
+    setCart([]);
+    setSelectedSale(null);
+    setSaleError("");
+    setSuccessMessage("");
   };
 
-  /* =========================================================
-     SUBMIT
-     ========================================================= */
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+    setSaleError("");
+    setSuccessMessage("");
 
-    const saleData = {
-      ...formData,
-      subtotal,
-      tax,
-      totalamount: total,
-    };
+    if (!customerName.trim()) {
+      setSaleError("Please enter the customer name.");
+      return;
+    }
 
-    console.log("Sale:", saleData);
+    if (cart.length === 0) {
+      setSaleError("Add at least one product to the sale.");
+      return;
+    }
 
-    resetForm();
+    if (!discountValid) {
+      setSaleError("Discount must be between zero and the subtotal.");
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      const saleRequest = {
+        customer: customerName.trim(),
+        items: cart.map((item) => ({
+          inventoryId: item.inventoryId,
+          quantity: item.quantity,
+          productId:item.productId
+        })),
+        discount: validDiscount,
+        paymentMethod: "Cash",
+      };
+
+      // The backend must calculate authoritative prices and totals.
+      const response = await createSalesApi(saleRequest);
+      const savedSale = getSavedSale(response);
+
+      if (!savedSale || !savedSale._id) {
+        throw new Error(
+          "The API did not return a saved sale. Check your API response format.",
+        );
+      }
+
+      const receiptSale = {
+        ...savedSale,
+        customername:
+          savedSale.customerName ?? savedSale.customer ?? customerName.trim(),
+        items: (savedSale.items ?? []).map((item) => ({
+          ...item,
+          itemname:
+            item.itemname ?? item.productId?.item ?? item.item ?? "Product",
+          quantity: Number(item.quantity),
+          price: Number(item.price),
+          lineTotal: Number(item.lineTotal ?? item.quantity * item.price),
+        })),
+        subtotal: Number(savedSale.subtotal ?? subtotal),
+        discount: Number(savedSale.discount ?? validDiscount),
+        tax: Number(savedSale.tax_value ?? savedSale.tax ?? tax),
+        totalamount: Number(
+          savedSale.totalAmount ?? savedSale.totalamount ?? total,
+        ),
+        paymentMethod: savedSale.paymentMethod ?? "Cash",
+        cashier: savedSale.cashier ?? "Current User",
+        receiptNumber: savedSale.receiptNumber,
+        date: savedSale.createdAt ?? new Date().toISOString(),
+      };
+
+      setCurrentSale(receiptSale);
+      setShowReceipt(true);
+      resetForm();
+
+      await loadInventory();
+      // Reload transactions from your sales API here when available.
+    } catch (error) {
+      setSaleError(
+        error instanceof Error ? error.message : "Unable to save sale.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
-  /* =========================================================
-     VIEW RECEIPT
-     ========================================================= */
+  const handleSelectTransaction = (event, row) => {
+    event?.preventDefault?.();
 
-  const [showReceipt, setShowReceipt] = React.useState(false);
+    if (!row) return;
+
+    const items = Array.isArray(row.items)
+      ? row.items.map((item) => ({
+          inventoryId: item.inventoryId?._id ?? item.inventoryId ?? "",
+          productId: item.productId?._id ?? item.productId ?? "",
+          itemname:
+            item.itemname ?? item.productId?.item ?? item.itemname ?? "Product",
+          quantity: Number(item.quantity) || 1,
+          price: Number(item.price) || 0,
+        }))
+      : [];
+
+    setSelectedSale(row);
+    setCustomerName(row.customerName ?? row.customername ?? row.customer ?? "");
+    setCart(items);
+    setDiscount(String(row.discount ?? 0));
+    setSaleError(
+      "Editing an existing sale is not enabled in this form yet. Use a dedicated update API to save changes safely.",
+    );
+  };
 
   const handleReceipt = () => {
+    if (!currentSale) {
+      setSaleError("Save a sale before generating its official receipt.");
+      return;
+    }
+
     setShowReceipt(true);
   };
-  const currentSale = {
-    ...formData,
-    subtotal,
-    tax,
-    totalamount: total,
-    receiptNumber: "SLS-2026-0001",
-    paymentMethod: "Cash",
-    cashier: "Admin",
-  };
 
-  if (showReceipt) {
-  return (
-    <Receipt
-      sale={currentSale}
-      onClose={() => setShowReceipt(false)}
-    />
-  );
-}
-  return (
-    <div className="w-full min-h-[calc(100vh-60px)] bg-slate-50 p-6 overflow-y-auto">
-      {/* =====================================================
-          HEADER
-      ===================================================== */}
-      
+  if (showReceipt && currentSale) {
+    return <Receipt sale={currentSale} onClose={() => setShowReceipt(false)} />;
+  }
 
+  return (
+    <div className="min-h-[calc(100vh-60px)] w-full overflow-y-auto bg-slate-50 p-4 sm:p-6">
       <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600">
             <PointOfSaleIcon />
           </div>
-
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Sales Management
             </h1>
-
             <p className="mt-1 text-sm text-slate-500">
               Create sales, manage transactions and generate receipts.
             </p>
@@ -177,290 +367,312 @@ export const SalesPage = () => {
         <button
           type="button"
           onClick={resetForm}
-          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:-translate-y-px"
+          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
         >
           <AddIcon fontSize="small" />
           New Sale
         </button>
       </div>
 
-      {/* =====================================================
-          SALES STATISTICS
-      ===================================================== */}
-
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {/* Total Sales */}
-
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-            <AttachMoneyIcon />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-slate-500">Total Sales</p>
-
-            <p className="mt-1 text-xl font-bold text-slate-900">
-              GH₵ {sales.reduce((total, sale) => total + (Number(sale.amount) || 0), 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-            </p>
-          </div>
-        </div>
-
-        {/* Transactions */}
-
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-green-100 text-green-600">
-            <ReceiptLongIcon />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-slate-500">Transactions</p>
-
-            <p className="mt-1 text-xl font-bold text-slate-900">
-              {sales.length}
-            </p>
-          </div>
-        </div>
-
-        {/* Items Sold */}
-
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-purple-100 text-purple-600">
-            <ShoppingCartIcon />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-slate-500">Items Sold</p>
-
-            <p className="mt-1 text-xl font-bold text-slate-900">
-              {sales.reduce(
-                (total, sale) => total + (Number(sale.quantity) || 0),
-                0,
-              )}
-            </p>
-          </div>
-        </div>
-
-        {/* Current Sale */}
-
-        <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
-            <PointOfSaleIcon />
-          </div>
-
-          <div>
-            <p className="text-xs font-medium text-slate-500">Current Sale</p>
-
-            <p className="mt-1 text-xl font-bold text-slate-900">
-              GH₵ {total.toFixed(2)}
-            </p>
-          </div>
-        </div>
+        <StatCard
+          icon={<AttachMoneyIcon />}
+          label="Total Sales"
+          value={formatMoney(
+            transactions.reduce(
+              (sum, sale) =>
+                sum +
+                Number(
+                  sale.totalAmount ?? sale.totalamount ?? sale.amount ?? 0,
+                ),
+              0,
+            ),
+          )}
+          color="blue"
+        />
+        <StatCard
+          icon={<ReceiptLongIcon />}
+          label="Transactions"
+          value={transactions.length}
+          color="green"
+        />
+        <StatCard
+          icon={<ShoppingCartIcon />}
+          label="Items in Cart"
+          value={totalItems}
+          color="purple"
+        />
+        <StatCard
+          icon={<PointOfSaleIcon />}
+          label="Current Sale"
+          value={formatMoney(total)}
+          color="orange"
+        />
       </div>
 
-      {/* =====================================================
-          MAIN CONTENT
-      ===================================================== */}
-
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
-        {/* ===================================================
-            SALES FORM
-        =================================================== */}
-
+      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(340px,420px)_minmax(0,1fr)]">
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          {/* Form Header */}
-
           <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <PointOfSaleIcon fontSize="small" />
             </div>
-
             <div>
               <h2 className="text-base font-bold text-slate-900">
-                {text === "ADD SALE" ? "Create Sale" : "Update Sale"}
+                Create Sale
               </h2>
-
               <p className="mt-0.5 text-xs text-slate-500">
-                {text === "ADD SALE"
-                  ? "Record a new customer transaction."
-                  : "Update the selected transaction."}
+                Add multiple products to one transaction.
               </p>
             </div>
           </div>
 
-          {/* Form */}
-
           <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-5">
-            {/* Customer */}
-
             <div>
-              <h3 className="mb-3 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wide text-slate-600">
-                Customer Information
-              </h3>
-
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="customername"
-                  className="text-xs font-semibold text-slate-700"
-                >
-                  Customer Name
-                </label>
-
-                <input
-                  id="customername"
-                  type="text"
-                  name="customername"
-                  value={formData.customername}
-                  onChange={handleChange}
-                  placeholder="Enter customer name"
-                  className="h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                />
-              </div>
+              <label
+                htmlFor="customerName"
+                className="mb-2 block text-xs font-semibold text-slate-700"
+              >
+                Customer Name
+              </label>
+              <input
+                id="customerName"
+                value={customerName}
+                onChange={(event) => setCustomerName(event.target.value)}
+                placeholder="Enter customer name"
+                required
+                className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+              />
             </div>
 
-            {/* Product */}
-
             <div>
               <h3 className="mb-3 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wide text-slate-600">
-                Product Information
+                Add Products
               </h3>
 
-              <div className="flex flex-col gap-2">
+              {inventoryError && (
+                <p role="alert" className="mb-3 text-sm text-red-600">
+                  {inventoryError}
+                </p>
+              )}
+
+              <div className="flex flex-col gap-3">
                 <label
-                  htmlFor="itemname"
+                  htmlFor="inventoryProduct"
                   className="text-xs font-semibold text-slate-700"
                 >
                   Product
                 </label>
 
                 <select
-                  id="itemname"
-                  name="itemname"
-                  value={formData.itemname}
-                  onChange={handleChange}
-                  required
-                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                  id="inventoryProduct"
+                  value={selectedInventoryId}
+                  onChange={(event) =>
+                    setSelectedInventoryId(event.target.value)
+                  }
+                  disabled={inventoryLoading}
+                  className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
                 >
-                  <option value="">Select Product</option>
+                  <option value="">
+                    {inventoryLoading
+                      ? "Loading inventory..."
+                      : "Select product"}
+                  </option>
 
-                  {medicationData.map((item, index) => (
-                    <option value={item.name} key={index}>
-                      {item.name}
+                  {availableProducts.map((item) => (
+                    <option key={item._id} value={item._id}>
+                      {item.productId?.item ?? "Unnamed product"} —{" "}
+                      {formatMoney(item.price)} ({item.quantity} in stock)
                     </option>
                   ))}
                 </select>
-              </div>
-            </div>
 
-            {/* Quantity & Price */}
+                {selectedInventory && (
+                  <p className="text-xs text-slate-500">
+                    Unit price: {formatMoney(selectedInventory.price)} ·
+                    Available: {selectedInventory.quantity}
+                  </p>
+                )}
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {/* Quantity */}
+                <div className="grid grid-cols-[1fr_auto] gap-3">
+                  <div>
+                    <label
+                      htmlFor="quantityToAdd"
+                      className="mb-2 block text-xs font-semibold text-slate-700"
+                    >
+                      Quantity
+                    </label>
+                    <input
+                      id="quantityToAdd"
+                      type="number"
+                      min="1"
+                      max={selectedInventory?.quantity ?? undefined}
+                      step="1"
+                      value={quantityToAdd}
+                      onChange={(event) =>
+                        setQuantityToAdd(Number(event.target.value))
+                      }
+                      className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                    />
+                  </div>
 
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="quantitysold"
-                  className="text-xs font-semibold text-slate-700"
-                >
-                  Quantity
-                </label>
-
-                <input
-                  id="quantitysold"
-                  type="number"
-                  min="1"
-                  name="quantitysold"
-                  value={formData.quantitysold}
-                  onChange={handleChange}
-                  placeholder="0"
-                  required
-                  className="h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                />
-              </div>
-
-              {/* Price */}
-
-              <div className="flex flex-col gap-2">
-                <label
-                  htmlFor="price"
-                  className="text-xs font-semibold text-slate-700"
-                >
-                  Unit Price
-                </label>
-
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
-                    GH₵
-                  </span>
-
-                  <input
-                    id="price"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    name="price"
-                    value={formData.price}
-                    onChange={handleChange}
-                    placeholder="0.00"
-                    required
-                    className="h-10 w-full rounded-lg border border-slate-300 pl-12 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                  />
+                  <button
+                    type="button"
+                    onClick={addToCart}
+                    className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+                  >
+                    <AddIcon fontSize="small" />
+                    Add
+                  </button>
                 </div>
               </div>
             </div>
 
-            {/* Discount */}
+            {saleError && (
+              <p
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                {saleError}
+              </p>
+            )}
 
-            <div className="flex flex-col gap-2">
+            {successMessage && (
+              <p
+                role="status"
+                className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700"
+              >
+                {successMessage}
+              </p>
+            )}
+
+            <div>
+              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Cart Items
+                </h3>
+                <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                  {cart.length} products
+                </span>
+              </div>
+
+              {cart.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                  <ShoppingCartIcon className="mb-2 text-slate-400" />
+                  <p className="text-sm text-slate-500">
+                    Your cart is empty. Select a product and add it.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {cart.map((item) => {
+                    const inventory = stock.find(
+                      (record) => record._id === item.inventoryId,
+                    );
+
+                    return (
+                      <div
+                        key={item.inventoryId}
+                        className="rounded-lg border border-slate-200 p-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-semibold text-slate-900">
+                              {item.itemname}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {formatMoney(item.price)} each
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeFromCart(item.inventoryId)}
+                            className="shrink-0 rounded-md p-1 text-red-600 hover:bg-red-50"
+                            aria-label={`Remove ${item.itemname}`}
+                            title="Remove item"
+                          >
+                            <DeleteOutlineIcon fontSize="small" />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <div>
+                            <label
+                              htmlFor={`quantity-${item.inventoryId}`}
+                              className="mb-1 block text-xs text-slate-500"
+                            >
+                              Quantity
+                            </label>
+                            <input
+                              id={`quantity-${item.inventoryId}`}
+                              type="number"
+                              min="1"
+                              max={inventory?.quantity ?? undefined}
+                              value={item.quantity}
+                              onChange={(event) =>
+                                updateCartQuantity(
+                                  item.inventoryId,
+                                  event.target.value,
+                                )
+                              }
+                              className="h-9 w-20 rounded-md border border-slate-300 px-2 text-sm"
+                            />
+                          </div>
+
+                          <div className="text-right">
+                            <p className="text-xs text-slate-500">Line total</p>
+                            <p className="font-bold text-slate-900">
+                              {formatMoney(item.quantity * item.price)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div>
               <label
                 htmlFor="discount"
-                className="text-xs font-semibold text-slate-700"
+                className="mb-2 block text-xs font-semibold text-slate-700"
               >
-                Discount
+                Discount amount
               </label>
-
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">
-                  GH₵
-                </span>
-
-                <input
-                  id="discount"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  name="discount"
-                  value={formData.discount}
-                  onChange={handleChange}
-                  placeholder="0.00"
-                  className="h-10 w-full rounded-lg border border-slate-300 pl-12 pr-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                />
-              </div>
+              <input
+                id="discount"
+                type="number"
+                min="0"
+                max={subtotal}
+                step="0.01"
+                value={discount}
+                onChange={(event) => setDiscount(event.target.value)}
+                className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
+              />
+              {!discountValid && (
+                <p className="mt-1 text-xs text-red-600">
+                  Discount must not exceed the subtotal.
+                </p>
+              )}
             </div>
 
-            {/* Description */}
-
-            <div className="flex flex-col gap-2">
+            <div>
               <label
                 htmlFor="description"
-                className="text-xs font-semibold text-slate-700"
+                className="mb-2 block text-xs font-semibold text-slate-700"
               >
-                Description
+                Description (optional)
               </label>
-
               <textarea
                 id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={2}
                 placeholder="Add a note about this sale..."
-                rows="3"
-                className="resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-
-            {/* =================================================
-                SALE SUMMARY
-            ================================================= */}
 
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-600">
@@ -468,104 +680,65 @@ export const SalesPage = () => {
               </h3>
 
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Subtotal</span>
-
-                  <span className="font-medium text-slate-800">
-                    GH₵ {subtotal.toFixed(2)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Discount</span>
-
-                  <span className="font-medium text-red-600">
-                    - GH₵ {(Number(formData.discount) || 0).toFixed(2)}
-                  </span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Tax (13%)</span>
-
-                  <span className="font-medium text-slate-800">
-                    GH₵ {tax.toFixed(2)}
-                  </span>
-                </div>
+                <SummaryRow label="Products" value={cart.length} />
+                <SummaryRow label="Units" value={totalItems} />
+                <SummaryRow label="Subtotal" value={formatMoney(subtotal)} />
+                <SummaryRow
+                  label="Discount"
+                  value={`− ${formatMoney(validDiscount)}`}
+                  valueClass="text-red-600"
+                />
+                <SummaryRow label="Tax (13%)" value={formatMoney(tax)} />
 
                 <div className="my-2 border-t border-slate-200" />
 
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="font-bold text-slate-900">Total</span>
-
                   <span className="text-lg font-bold text-blue-600">
-                    GH₵ {total.toFixed(2)}
+                    {formatMoney(total)}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* =================================================
-                ACTIONS
-            ================================================= */}
-
             <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
               <button
                 type="button"
                 onClick={resetForm}
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
+                disabled={saving}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RestartAltIcon fontSize="small" />
-                Cancel
+                Clear
               </button>
 
-              {text === "UPDATE SALE" && (
+              {currentSale && (
                 <button
                   type="button"
                   onClick={handleReceipt}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-semibold text-blue-600 hover:bg-blue-100"
                 >
                   <VisibilityIcon fontSize="small" />
                   Receipt
                 </button>
               )}
 
-              {text === "UPDATE SALE" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    console.log("Delete sale:", formData);
-                    resetForm();
-                  }}
-                  className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50"
-                >
-                  <DeleteOutlineIcon fontSize="small" />
-                  Delete
-                </button>
-              )}
-
               <button
                 type="submit"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-700"
+                disabled={
+                  saving ||
+                  cart.length === 0 ||
+                  !discountValid ||
+                  !customerName.trim()
+                }
+                className="inline-flex cursor-pointer min-h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {text === "ADD SALE" ? (
-                  <>
-                    <AddIcon fontSize="small" />
-                    Add Sale
-                  </>
-                ) : (
-                  <>
-                    <SaveIcon fontSize="small" />
-                    Update Sale
-                  </>
-                )}
+                <SaveIcon fontSize="small" />
+                {saving ? "Saving..." : "Complete Sale"}
               </button>
             </div>
           </form>
         </section>
-
-        {/* ===================================================
-            SALES TABLE
-        =================================================== */}
 
         <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex min-h-16 items-center justify-between gap-4 border-b border-slate-200 px-5">
@@ -573,19 +746,20 @@ export const SalesPage = () => {
               <h2 className="text-base font-bold text-slate-900">
                 Sales Transactions
               </h2>
-
               <p className="mt-1 text-xs text-slate-500">
-                View and manage recorded sales.
+                View recorded transactions.
               </p>
             </div>
-
-            <div className="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600">
-              {sales.length} Sales
-            </div>
+            <span className="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600">
+              {transactions.length} Sales
+            </span>
           </div>
 
           <div className="w-full min-w-0 overflow-x-auto p-2">
-            <CustomizedTables props={sales} selectedItem={handleClick} />
+            <CustomizedTables
+              props={transactions}
+              selectedItem={handleSelectTransaction}
+            />
           </div>
         </section>
       </div>
@@ -593,4 +767,36 @@ export const SalesPage = () => {
   );
 };
 
-export default SalesPage;
+const StatCard = ({ icon, label, value, color }) => {
+  const colors = {
+    blue: "bg-blue-100 text-blue-600",
+    green: "bg-green-100 text-green-600",
+    purple: "bg-purple-100 text-purple-600",
+    orange: "bg-orange-100 text-orange-600",
+  };
+
+  return (
+    <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${colors[color]}`}
+      >
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500">{label}</p>
+        <p className="mt-1 wrap-break-word text-xl font-bold text-slate-900">
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+const SummaryRow = ({ label, value, valueClass = "" }) => (
+  <div className="flex items-center justify-between gap-3">
+    <span className="text-slate-500">{label}</span>
+    <span className={`font-medium text-slate-800 ${valueClass}`}>{value}</span>
+  </div>
+);
+
+export default Sales;

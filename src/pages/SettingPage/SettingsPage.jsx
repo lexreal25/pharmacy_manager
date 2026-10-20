@@ -8,16 +8,22 @@ import PaletteIcon from "@mui/icons-material/Palette";
 import SaveIcon from "@mui/icons-material/Save";
 import LockIcon from "@mui/icons-material/Lock";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
+// import { verifyTokenApi } from "../../api/authApi.js";
 
-const SettingsPage = () => {
+
+export const Settings = () => {
   const [activeSection, setActiveSection] = useState("business");
+
+  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
+ 
+  const initials = user.firstName.charAt(0) + user.lastName.charAt(0);
 
   const [settings, setSettings] = useState({
     businessName: "Easy Management System",
     businessEmail: "admin@ems.com",
     phone: "",
     address: "",
-    currency: "CAD",
+    currency: "GHS",
     language: "English",
     timezone: "America/Toronto",
 
@@ -73,12 +79,9 @@ const SettingsPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 p-6">
-
       {/* PAGE HEADER */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Settings
-        </h1>
+        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
 
         <p className="mt-1 text-sm text-slate-500">
           Manage your business, account, and application preferences.
@@ -86,15 +89,12 @@ const SettingsPage = () => {
       </div>
 
       <div className="flex flex-col gap-6 lg:flex-row">
-
         {/* =========================
             SETTINGS SIDEBAR
         ========================= */}
 
         <div className="w-full lg:w-64">
-
           <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-
             {sections.map((section) => (
               <button
                 key={section.id}
@@ -110,7 +110,6 @@ const SettingsPage = () => {
                 <span>{section.label}</span>
               </button>
             ))}
-
           </div>
 
           {/* Danger Zone */}
@@ -127,7 +126,6 @@ const SettingsPage = () => {
 
             <span>Danger Zone</span>
           </button>
-
         </div>
 
         {/* =========================
@@ -135,12 +133,10 @@ const SettingsPage = () => {
         ========================= */}
 
         <div className="flex-1">
-
           {/* BUSINESS PROFILE */}
 
           {activeSection === "business" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   Business Profile
@@ -152,12 +148,10 @@ const SettingsPage = () => {
               </div>
 
               <div className="space-y-6 p-6">
-
                 {/* Business Logo */}
 
                 <div className="flex items-center gap-5">
-
-                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-xl font-bold text-white shadow-lg">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-linear-to-br from-cyan-400 to-blue-600 text-xl font-bold text-white shadow-lg">
                     EMS
                   </div>
 
@@ -174,11 +168,9 @@ const SettingsPage = () => {
                       Change Logo
                     </button>
                   </div>
-
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                   {/* Business Name */}
 
                   <div>
@@ -242,13 +234,12 @@ const SettingsPage = () => {
                       className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     >
                       <option value="CAD">CAD — Canadian Dollar</option>
-                      <option value="USD">USD — US Dollar</option>
+                      {/* <option value="USD">USD — US Dollar</option>
                       <option value="GBP">GBP — British Pound</option>
-                      <option value="EUR">EUR — Euro</option>
+                      <option value="EUR">EUR — Euro</option> */}
                       <option value="GHS">GHS — Ghanaian Cedi</option>
                     </select>
                   </div>
-
                 </div>
 
                 {/* Address */}
@@ -267,13 +258,11 @@ const SettingsPage = () => {
                     className="w-full resize-none rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                   />
                 </div>
-
               </div>
 
               {/* Save */}
 
               <div className="flex justify-end border-t border-slate-200 bg-slate-50 p-5">
-
                 <button
                   onClick={handleSave}
                   className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
@@ -281,9 +270,7 @@ const SettingsPage = () => {
                   <SaveIcon fontSize="small" />
                   Save Changes
                 </button>
-
               </div>
-
             </div>
           )}
 
@@ -293,7 +280,6 @@ const SettingsPage = () => {
 
           {activeSection === "account" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   Account Settings
@@ -305,11 +291,9 @@ const SettingsPage = () => {
               </div>
 
               <div className="space-y-5 p-6">
-
                 <div className="flex items-center gap-5">
-
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-lg font-bold text-blue-600">
-                    AD
+                    {initials.toUpperCase()}
                   </div>
 
                   <div>
@@ -317,19 +301,15 @@ const SettingsPage = () => {
                       Administrator
                     </h3>
 
-                    <p className="text-sm text-slate-500">
-                      admin@ems.com
-                    </p>
+                    <p className="text-sm text-slate-500">{user.email}</p>
 
                     <span className="mt-1 inline-block rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">
-                      Administrator
+                      {user.role.toUpperCase()}
                     </span>
                   </div>
-
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
                   <div>
                     <label className="mb-2 block text-sm font-medium text-slate-700">
                       First Name
@@ -338,6 +318,7 @@ const SettingsPage = () => {
                     <input
                       type="text"
                       placeholder="First name"
+                      value={user.firstName.toUpperCase()}
                       className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
@@ -350,10 +331,10 @@ const SettingsPage = () => {
                     <input
                       type="text"
                       placeholder="Last name"
+                      value={user.lastName.toUpperCase()}
                       className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
-
                 </div>
 
                 <div>
@@ -363,14 +344,12 @@ const SettingsPage = () => {
 
                   <input
                     type="email"
-                    value="admin@ems.com"
+                    value={user.email}
                     readOnly
                     className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-500"
                   />
                 </div>
-
               </div>
-
             </div>
           )}
 
@@ -380,7 +359,6 @@ const SettingsPage = () => {
 
           {activeSection === "notifications" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   Notifications
@@ -392,7 +370,6 @@ const SettingsPage = () => {
               </div>
 
               <div className="divide-y divide-slate-200">
-
                 <SettingToggle
                   title="Notifications"
                   description="Enable application notifications."
@@ -424,9 +401,7 @@ const SettingsPage = () => {
                   checked={settings.salesAlerts}
                   onChange={handleChange}
                 />
-
               </div>
-
             </div>
           )}
 
@@ -436,7 +411,6 @@ const SettingsPage = () => {
 
           {activeSection === "security" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   Security
@@ -448,35 +422,27 @@ const SettingsPage = () => {
               </div>
 
               <div className="space-y-6 p-6">
-
                 <div className="flex items-center justify-between rounded-lg border border-slate-200 p-5">
-
                   <div className="flex items-center gap-4">
-
                     <div className="rounded-lg bg-blue-100 p-3 text-blue-600">
                       <LockIcon />
                     </div>
 
                     <div>
-                      <h3 className="font-medium text-slate-800">
-                        Password
-                      </h3>
+                      <h3 className="font-medium text-slate-800">Password</h3>
 
                       <p className="text-sm text-slate-500">
                         Last changed recently
                       </p>
                     </div>
-
                   </div>
 
                   <button className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                     Change Password
                   </button>
-
                 </div>
 
                 <div className="rounded-lg border border-slate-200 p-5">
-
                   <h3 className="font-medium text-slate-800">
                     Two-Factor Authentication
                   </h3>
@@ -488,11 +454,8 @@ const SettingsPage = () => {
                   <button className="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
                     Enable 2FA
                   </button>
-
                 </div>
-
               </div>
-
             </div>
           )}
 
@@ -502,7 +465,6 @@ const SettingsPage = () => {
 
           {activeSection === "system" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   System Preferences
@@ -514,7 +476,6 @@ const SettingsPage = () => {
               </div>
 
               <div className="space-y-6 p-6">
-
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-700">
                     Language
@@ -542,21 +503,21 @@ const SettingsPage = () => {
                     onChange={handleChange}
                     className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm md:w-1/2"
                   >
-                    <option value="America/Toronto">
+                    {/* <option value="America/Toronto">
                       Eastern Time — Toronto
+                    </option> */}
+
+                    <option value="America/Vancouver" defaultValue>
+                      Greenwich Meridian - Ghana
                     </option>
 
-                    <option value="America/Vancouver">
-                      Pacific Time — Vancouver
-                    </option>
-
-                    <option value="America/Edmonton">
+                    {/* <option value="America/Edmonton">
                       Mountain Time — Edmonton
-                    </option>
+                    </option> */}
 
-                    <option value="America/Winnipeg">
+                    {/* <option value="America/Winnipeg">
                       Central Time — Winnipeg
-                    </option>
+                    </option> */}
                   </select>
                 </div>
 
@@ -567,9 +528,7 @@ const SettingsPage = () => {
                   checked={settings.darkMode}
                   onChange={handleChange}
                 />
-
               </div>
-
             </div>
           )}
 
@@ -579,9 +538,7 @@ const SettingsPage = () => {
 
           {activeSection === "danger" && (
             <div className="rounded-xl border border-red-200 bg-white shadow-sm">
-
               <div className="border-b border-red-100 bg-red-50 p-6">
-
                 <h2 className="text-lg font-semibold text-red-700">
                   Danger Zone
                 </h2>
@@ -589,13 +546,10 @@ const SettingsPage = () => {
                 <p className="mt-1 text-sm text-red-600">
                   These actions can permanently affect your business data.
                 </p>
-
               </div>
 
               <div className="space-y-5 p-6">
-
                 <div className="flex flex-col justify-between gap-4 rounded-lg border border-red-200 p-5 md:flex-row md:items-center">
-
                   <div>
                     <h3 className="font-semibold text-slate-800">
                       Delete Business Data
@@ -610,47 +564,30 @@ const SettingsPage = () => {
                     <DeleteForeverIcon fontSize="small" />
                     Delete Data
                   </button>
-
                 </div>
-
               </div>
-
             </div>
           )}
-
         </div>
       </div>
     </div>
   );
 };
 
-
 /* =========================
    TOGGLE COMPONENT
 ========================= */
 
-const SettingToggle = ({
-  title,
-  description,
-  name,
-  checked,
-  onChange,
-}) => {
+const SettingToggle = ({ title, description, name, checked, onChange }) => {
   return (
     <div className="flex items-center justify-between gap-4 p-6">
-
       <div>
-        <h3 className="font-medium text-slate-800">
-          {title}
-        </h3>
+        <h3 className="font-medium text-slate-800">{title}</h3>
 
-        <p className="mt-1 text-sm text-slate-500">
-          {description}
-        </p>
+        <p className="mt-1 text-sm text-slate-500">{description}</p>
       </div>
 
       <label className="relative inline-flex cursor-pointer items-center">
-
         <input
           type="checkbox"
           name={name}
@@ -659,12 +596,8 @@ const SettingToggle = ({
           className="peer sr-only"
         />
 
-        <div className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-blue-600 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-full" />
-
+        <div className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-blue-600 after:absolute after:left-2px after:top-2px after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-sm after:transition-all peer-checked:after:translate-x-full" />
       </label>
-
     </div>
   );
 };
-
-export default SettingsPage;

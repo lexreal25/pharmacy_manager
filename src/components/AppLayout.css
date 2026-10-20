@@ -1,69 +1,142 @@
 /* MAIN LAYOUT */
+
 .main-container {
   display: flex;
-  height: 100vh;
-  background-color: #f0f0f0;
+  width: 100%;
+  min-height: 100vh;
   overflow: hidden;
+  background-color: #f1f5f9;
 }
 
-/* RIGHT SIDE (Topbar + Content) */
+/* RIGHT SECTION */
+
 .right {
-  flex: 1;
   display: flex;
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
   flex-direction: column;
-  background-color: #F9FAFB;
+  background-color: #f8fafc;
 }
 
 /* CONTENT AREA */
+
 .dashboard-content {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1.25rem;
+  box-sizing: border-box;
 }
 
-/* FORM + TABLE LAYOUT (Inventory, Customers, etc.) */
+/* FORM + TABLE LAYOUT */
+
 .container {
   display: flex;
-  gap: 1rem;
-  height: 100%;
+  align-items: flex-start;
+  gap: 1.25rem;
+  width: 100%;
 }
 
 /* FORM SECTION */
+
 .form-container {
   flex: 1;
-  padding: 1rem;
-  border: 1px solid #ccc;
-  background: #fff;
-  border-radius: 6px;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .form-container label {
-  font-size: 1.1rem;
-  margin-top: 0.5rem;
+  display: block;
+  margin-top: 0.75rem;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .form-container input,
 .form-container select,
-.form-container button {
-  padding: 0.8rem;
-  font-size: 1rem;
-  border: 1px solid #ccc;
-  margin-top: 0.8rem;
-  border-radius: 4px;
+.form-container textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 0.4rem;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  background-color: #ffffff;
+  color: #334155;
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-container input:focus,
+.form-container select:focus,
+.form-container textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
 .form-container button {
-  background-color: rgb(7, 139, 205);
-  color: #fff;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background-color: #2563eb;
+  color: #ffffff;
   cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.form-container button:hover {
+  background-color: #1d4ed8;
 }
 
 /* TABLE SECTION */
+
 .table-container {
   flex: 2;
-  background: #fff;
-  border-radius: 6px;
-  padding: 1rem;
-  border: 1px solid #ccc;
-  overflow-y: auto;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  overflow-x: auto;
+}
+
+/* TABLE RESPONSIVENESS */
+
+@media screen and (max-width: 1100px) {
+  .container {
+    flex-direction: column;
+  }
+
+  .form-container,
+  .table-container {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media screen and (max-width: 700px) {
+  .dashboard-content {
+    padding: 1rem;
+  }
+
+  .container {
+    gap: 1rem;
+  }
+
+  .form-container,
+  .table-container {
+    padding: 1rem;
+    border-radius: 10px;
+  }
 }

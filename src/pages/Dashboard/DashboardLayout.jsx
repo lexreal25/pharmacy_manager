@@ -1,8 +1,5 @@
 import React from "react";
 import "./DashboardLayout.css";
-import Card from "../../components/Card.jsx";
-import SalesChart from "../../components/SalesChart.jsx";
-import Report from "../Reports/Report.jsx";
 import { Dashboard } from "./Dashboard.jsx";
 
 export const DashboardLayout = () => {
