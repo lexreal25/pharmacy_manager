@@ -6,7 +6,15 @@ export interface Inventory {
   expiryDate: Date;
   description: string;
 }
-
+export interface Stock{
+  _id:string,
+  price:string,
+  description:string,
+  quantity:string,
+  expiryDate:Date,
+  supplier:string
+  item:string
+}
 export interface InventoryRequest {
   productId: string;
   price: number;
@@ -15,3 +23,11 @@ export interface InventoryRequest {
   description: string;
 }
 
+export interface inventoryUpdateRequest{
+  _id:string,
+  price:string,
+  description:string,
+  quantity:string,
+  expiryDate:Date,
+  supplier:string
+}

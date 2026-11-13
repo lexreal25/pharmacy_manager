@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import salesData from "../../assets/salesData";
 import CustomizedTables from "../../components/Table";
 import Receipt from "../Receipt/Receipt";
 import { getInventoryApi } from "../../api/inventoryApi";
-import { createSalesApi } from "../../api/salesApi";
+import { createSalesApi, getSalesApi } from "../../api/salesApi";
 
 import PointOfSaleIcon from "@mui/icons-material/PointOfSale";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
@@ -17,7 +16,9 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 
 import "./SalesPage.css";
 
-const TAX_RATE = 0.13;
+
+
+const TAX_RATE = 0.21;
 
 const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
 
@@ -28,7 +29,6 @@ const formatMoney = (value) =>
   })}`;
 
 const getInventoryRecords = (response) => {
-
   if (Array.isArray(response)) return response;
   if (Array.isArray(response?.data)) return response.data;
   if (Array.isArray(response?.data?.data)) return response.data.data;
@@ -40,7 +40,7 @@ const getSavedSale = (response) =>
 
 export const Sales = () => {
   const [stock, setStock] = useState([]);
-  const [transactions, setTransactions] = useState(salesData);
+  const [transactions, setTransactions] = useState([]);
 
   const [customerName, setCustomerName] = useState("");
   const [description, setDescription] = useState("");
@@ -59,7 +59,11 @@ export const Sales = () => {
   const [showReceipt, setShowReceipt] = useState(false);
   const [currentSale, setCurrentSale] = useState(null);
 
-  const [selectedSale, setSelectedSale] = useState(null);
+  // const [selectedSale, setSelectedSale] = useState(null);
+
+  
+  
+  //..........FETCH INVENTORY......................//
 
   const loadInventory = useCallback(async () => {
     try {
@@ -77,9 +81,52 @@ export const Sales = () => {
     }
   }, []);
 
+  
+  //....FETCH SALES DATA.......//
+  const loadSales = useCallback(async () => {
+  try {
+    const response = await getSalesApi();
+    const sales = getInventoryRecords(response);
+
+    setTransactions(sales);
+    return sales;
+  } catch (error) {
+    setSaleError(
+      error instanceof Error ? error.message : "Unable to load sales."
+    );
+    return [];
+  }
+}, []);
+
+  const salesTableData = transactions?.map((row,index) => {
+    const items = Array.isArray(row.items) ? row.items : [];
+    return {
+      salesID: `EMS-${String(index + 1).padStart(4, "0")}`,
+      receipt_Number: row.receiptNumber ?? "—",
+      attendant: row.user?.firstName ?? "Unknown",
+      item: items
+        .map((item) => item.productId?.item ?? item.itemname ?? "Unknown product")
+        .join(", "),
+      quantity: items.map((item) => item.quantity ?? 0).join(", "),
+      discount: Number(row.discount ?? 0),
+      subtotal: Number(row.subtotal ?? 0),
+      total_amount: Number(row.totalamount ?? row.totalAmount ?? 0),
+      paymentMethod: row.paymentMethod ?? "—",
+      customer: row.customer ?? "Walk-in customer",
+      createdAt: row.createdAt
+        ? new Date(row.createdAt).toLocaleDateString()
+        : "—",
+      updatedAt: row.updatedAt
+        ? new Date(row.updatedAt).toLocaleDateString()
+        : "—",
+        Identifier: row._id,
+    };
+  });
+
   useEffect(() => {
     loadInventory();
-  }, [loadInventory]);
+    loadSales();
+  }, [loadInventory, loadSales]);
 
   const selectedInventory = stock.find(
     (item) => item._id === selectedInventoryId,
@@ -220,11 +267,13 @@ export const Sales = () => {
     setSelectedInventoryId("");
     setQuantityToAdd(1);
     setCart([]);
-    setSelectedSale(null);
+    // setSelectedSale(null);
     setSaleError("");
     setSuccessMessage("");
   };
 
+
+  
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -253,16 +302,17 @@ export const Sales = () => {
         customer: customerName.trim(),
         items: cart.map((item) => ({
           inventoryId: item.inventoryId,
+          productId: item.productId,
           quantity: item.quantity,
-          productId:item.productId
         })),
         discount: validDiscount,
         paymentMethod: "Cash",
       };
 
       // The backend must calculate authoritative prices and totals.
-      const response = await createSalesApi(saleRequest);
-      const savedSale = getSavedSale(response);
+       const response = await createSalesApi(saleRequest);
+       const savedSale = getSavedSale(response);
+       await loadSales();
 
       if (!savedSale || !savedSale._id) {
         throw new Error(
@@ -270,27 +320,48 @@ export const Sales = () => {
         );
       }
 
+      // .... RECEIPT .... //
       const receiptSale = {
         ...savedSale,
+
         customername:
           savedSale.customerName ?? savedSale.customer ?? customerName.trim(),
+
         items: (savedSale.items ?? []).map((item) => ({
           ...item,
+
           itemname:
-            item.itemname ?? item.productId?.item ?? item.item ?? "Product",
-          quantity: Number(item.quantity),
-          price: Number(item.price),
-          lineTotal: Number(item.lineTotal ?? item.quantity * item.price),
+            item.productId?.item ?? item.itemname ?? item.item ?? "Product",
+
+          quantity: Number(item.quantity ?? 0),
+          price: Number(item.price ?? 0),
+
+          // Your backend schema uses `total` for each sale item.
+          totalAmount: Number(
+            item.total ??
+              item.totalAmount ??
+              Number(item.quantity ?? 0) * Number(item.price ?? 0),
+          ),
         })),
+
         subtotal: Number(savedSale.subtotal ?? subtotal),
         discount: Number(savedSale.discount ?? validDiscount),
-        tax: Number(savedSale.tax_value ?? savedSale.tax ?? tax),
+
+        tax: Number(savedSale.tax ?? savedSale.tax_value ?? tax),
+
         totalamount: Number(
-          savedSale.totalAmount ?? savedSale.totalamount ?? total,
+          savedSale.totalamount ?? savedSale.totalAmount ?? total,
         ),
+
         paymentMethod: savedSale.paymentMethod ?? "Cash",
-        cashier: savedSale.cashier ?? "Current User",
+
+        cashier:
+          typeof savedSale.user === "object" && savedSale.user !== null
+            ? (savedSale.user.firstName ?? "Current User")
+            : (savedSale.user ?? "Current User"),
+
         receiptNumber: savedSale.receiptNumber,
+
         date: savedSale.createdAt ?? new Date().toISOString(),
       };
 
@@ -298,8 +369,6 @@ export const Sales = () => {
       setShowReceipt(true);
       resetForm();
 
-      await loadInventory();
-      // Reload transactions from your sales API here when available.
     } catch (error) {
       setSaleError(
         error instanceof Error ? error.message : "Unable to save sale.",
@@ -309,30 +378,67 @@ export const Sales = () => {
     }
   };
 
-  const handleSelectTransaction = (event, row) => {
-    event?.preventDefault?.();
 
-    if (!row) return;
+const handleSelectTransaction = (event, row) => {
+  event?.preventDefault?.();
 
-    const items = Array.isArray(row.items)
-      ? row.items.map((item) => ({
-          inventoryId: item.inventoryId?._id ?? item.inventoryId ?? "",
-          productId: item.productId?._id ?? item.productId ?? "",
-          itemname:
-            item.itemname ?? item.productId?.item ?? item.itemname ?? "Product",
-          quantity: Number(item.quantity) || 1,
-          price: Number(item.price) || 0,
-        }))
-      : [];
+  if (!row?._id) return;
 
-    setSelectedSale(row);
-    setCustomerName(row.customerName ?? row.customername ?? row.customer ?? "");
-    setCart(items);
-    setDiscount(String(row.discount ?? 0));
-    setSaleError(
-      "Editing an existing sale is not enabled in this form yet. Use a dedicated update API to save changes safely.",
-    );
-  };
+  // Find the original sale, not the simplified table row.
+  const savedSale = transactions.find(
+    (sale) => sale._id === row._id,
+  );
+
+  if (!savedSale) {
+    setSaleError("Unable to find the selected sale.");
+    return;
+  }
+    
+  const receiptSale = {
+  ...savedSale,
+
+  customername: savedSale.customer ?? "Walk-in Customer",
+
+  items: (savedSale.items ?? []).map((item) => ({
+    ...item,
+    itemname:
+      item.productId?.item ??
+      item.item ??
+      item.itemname ??
+      "Unknown Product",
+
+    quantity: Number(item.quantity ?? 0),
+    price: Number(item.price ?? 0),
+
+    totalamount: Number(
+      item.total ??
+      item.totalamount ??
+      Number(item.quantity ?? 0) * Number(item.price ?? 0)
+    ),
+  })),
+
+  subtotal: Number(savedSale.subtotal ?? 0),
+  discount: Number(savedSale.discount ?? 0),
+  tax: Number(savedSale.tax ?? savedSale.tax_value ?? 0),
+  totalamount: Number(
+    savedSale.totalamount ?? savedSale.totalAmount ?? 0
+  ),
+
+  paymentMethod: savedSale.paymentMethod ?? "Cash",
+
+  cashier:
+    typeof savedSale.user === "object" && savedSale.user !== null
+      ? `${savedSale.user.firstName.toUpperCase() ?? ""} `.trim()
+      : "Current User",
+
+  receiptNumber: savedSale.receiptNumber,
+  date: savedSale.createdAt ?? new Date().toISOString(),
+};
+
+setCurrentSale(receiptSale);
+setShowReceipt(true);
+};
+
 
   const handleReceipt = () => {
     if (!currentSale) {
@@ -383,7 +489,7 @@ export const Sales = () => {
               (sum, sale) =>
                 sum +
                 Number(
-                  sale.totalAmount ?? sale.totalamount ?? sale.amount ?? 0,
+                  sale.totalamount ?? sale.totalAmount ?? sale.amount ?? 0,
                 ),
               0,
             ),
@@ -427,21 +533,24 @@ export const Sales = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-5">
+            
             <div>
               <label
                 htmlFor="customerName"
                 className="mb-2 block text-xs font-semibold text-slate-700"
               >
-                Customer Name
+                Search Customer. 
               </label>
-              <input
+              <input type="search" placeholder="Search customers by contact number..." className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" />
+             
+              {/* <input
                 id="customerName"
                 value={customerName}
                 onChange={(event) => setCustomerName(event.target.value)}
                 placeholder="Enter customer name"
                 required
                 className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-              />
+              /> */}
             </div>
 
             <div>
@@ -688,7 +797,7 @@ export const Sales = () => {
                   value={`− ${formatMoney(validDiscount)}`}
                   valueClass="text-red-600"
                 />
-                <SummaryRow label="Tax (13%)" value={formatMoney(tax)} />
+                <SummaryRow label="Tax (21%)" value={formatMoney(tax)} />
 
                 <div className="my-2 border-t border-slate-200" />
 
@@ -706,7 +815,7 @@ export const Sales = () => {
                 type="button"
                 onClick={resetForm}
                 disabled={saving}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex min-h-9  cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
               >
                 <RestartAltIcon fontSize="small" />
                 Clear
@@ -757,7 +866,7 @@ export const Sales = () => {
 
           <div className="w-full min-w-0 overflow-x-auto p-2">
             <CustomizedTables
-              props={transactions}
+              props={salesTableData}
               selectedItem={handleSelectTransaction}
             />
           </div>

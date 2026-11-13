@@ -13,12 +13,18 @@ import InventoryIcon from "@mui/icons-material/Inventory";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import RemoveShoppingCartIcon from "@mui/icons-material/RemoveShoppingCart";
 import { getProductsApi } from "../../api/productsApi";
-import { createInventoryApi, getInventoryApi } from "../../api/inventoryApi";
+import {
+  createInventoryApi,
+  getInventoryApi,
+  updateInventoryApi,
+} from "../../api/inventoryApi";
 
 export const InventoryPage = () => {
   const [text, setText] = React.useState("ADD INVENTORY");
   const [product, setProducts] = useState([]);
   const [stock, setStock] = useState([]);
+  const [productId, setProductId] = useState("");
+
 
   const [formData, setFormData] = React.useState({
     productId: "",
@@ -48,7 +54,6 @@ export const InventoryPage = () => {
     }
   };
 
- 
   const inventoryTableData = stock.map((row) => ({
     _id: row._id,
     productName: row.productId?.item ?? "Unknown product",
@@ -60,11 +65,10 @@ export const InventoryPage = () => {
     stockStatus: row.stockStatus,
   }));
 
-   useEffect(() => {
+  useEffect(() => {
     getProducts();
     getInventory();
   }, []);
-
 
   const createInventory = async () => {
     // e.preventDefault();
@@ -81,10 +85,17 @@ export const InventoryPage = () => {
     return inventory;
   };
 
+  const updateInventory = async () => {
+    
+    const updatedInventory = await updateInventoryApi(formData);
+    return updatedInventory;
+  };
+
   const handleClick = (e, row) => {
     e.preventDefault();
 
     setText("UPDATE INVENTORY");
+    setProductId(row.productId);
 
     setFormData({
       productId: row.productId || "",
@@ -109,10 +120,11 @@ export const InventoryPage = () => {
 
     if (text === "ADD INVENTORY") {
       //call api to add inventory to the database
-      createInventory();
+      createInventory(productId,formData);
       inventoryTableData;
     } else {
-      console.log("Inventory updated:", formData);
+      updateInventory(productId,formData);
+      inventoryTableData;
     }
 
     resetForm();

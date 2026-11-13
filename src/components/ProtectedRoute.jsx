@@ -9,19 +9,32 @@ export const ProtectedRoute = () => {
   const [authenticated, setAuthenticated] = useState(false);
 
   useEffect(() => {
+    let active = true;
+
     const verifyAuthentication = async () => {
       try {
-        await verifyTokenApi();
-        setAuthenticated(true);
+        const response = await verifyTokenApi();
+
+        if (active) {
+          setAuthenticated(response.success === true);
+        }
       } catch (error) {
-        console.error("Authentication failed:", error);
-        setAuthenticated(false);
+        if (active) {
+          console.error("Authentication failed:", error);
+          setAuthenticated(false);
+        }
       } finally {
-        setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     };
 
     verifyAuthentication();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading) {
@@ -29,13 +42,7 @@ export const ProtectedRoute = () => {
   }
 
   if (!authenticated) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ from: location }}
-      />
-    );
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   return <Outlet />;

@@ -6,7 +6,7 @@ import { apiClient } from "./apiClient";
 interface GetSalesResponse{
     success: boolean,
     message:"Sales data retrieved",
-    sales:Sales[]
+    data:Sales[]
 }
 
 
@@ -22,5 +22,30 @@ export const createSalesApi = async (
         return response.sales
     } catch (error) {
         throw error;
+    }
+}
+
+export const getSalesApi = async():Promise<Sales[]> => {
+    try {
+        const response = await apiClient<GetSalesResponse>("/sales/",{
+            method:"GET"
+        })
+        return response.data
+    } catch (error) {
+        throw error;
+    }
+}
+
+export const getSalesByUserApi = async(
+    userId:string
+):Promise<Sales[]> => {
+    try {
+        const  response = await apiClient<GetSalesResponse>(`/sales/user/${encodeURIComponent(userId)}`,{
+            method:"GET",
+            credentials:"include"
+        })
+        return response.data
+    } catch (error) {
+        throw error
     }
 }

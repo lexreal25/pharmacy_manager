@@ -20,6 +20,7 @@ export const registerUser = <T>(userData: T): Promise<User> => {
 export const verifyTokenApi = (): Promise<VerifyTokenResponse> => {
   return apiClient<VerifyTokenResponse>("/auth/verifyToken", {
     method: "GET",
+    credentials:'include'
   });
 };
 
@@ -35,17 +36,8 @@ export const logOutUser = async (): Promise<void> => {
 };
 
 
-export const getCurrentUser = (): User | null => {
-  const user = localStorage.getItem("user");
-
-  if (!user) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(user) as User;
-  } catch {
-    localStorage.removeItem("user");
-    return null;
-  }
+export const getCurrentUser = async():Promise<User>  => {
+  return await apiClient<User>("auth/user",{
+    method:"GET"
+  })
 };
