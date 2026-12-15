@@ -1,54 +1,125 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import BusinessCenterIcon from "@mui/icons-material/BusinessCenter";
 import PersonIcon from "@mui/icons-material/Person";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import SecurityIcon from "@mui/icons-material/Security";
 import LanguageIcon from "@mui/icons-material/Language";
-import PaletteIcon from "@mui/icons-material/Palette";
 import SaveIcon from "@mui/icons-material/Save";
 import LockIcon from "@mui/icons-material/Lock";
 import DeleteForeverIcon from "@mui/icons-material/DeleteForever";
-// import { verifyTokenApi } from "../../api/authApi.js";
-
+import { fetchSettingsApi, createSettingsApi } from "../../api/settingsApi.js";
 
 export const Settings = () => {
   const [activeSection, setActiveSection] = useState("business");
+  const [, setBsProfile] = useState("");
+  const [isSaving, setSaving] = useState(false);
 
-  const user = localStorage.getItem("user") ? JSON.parse(localStorage.getItem("user")) : null;
- 
+  const user = localStorage.getItem("user")
+    ? JSON.parse(localStorage.getItem("user"))
+    : null;
+
   const initials = user.firstName.charAt(0) + user.lastName.charAt(0);
 
   const [settings, setSettings] = useState({
-    businessName: "Easy Management System",
-    businessEmail: "admin@ems.com",
-    phone: "",
-    address: "",
-    currency: "GHS",
-    language: "English",
-    timezone: "America/Toronto",
+    bsName: "",
+    bsEmail: "",
+    bsContact: "",
+    bsAddress: "",
+    // currency: "GHS",
+    // language: "English",
+    bsSlogan: "",
+    bsSocialMediaLinks: {
+      facebook: "",
+      // twitter:"",
+      instagram: "",
+      website: "",
+      // linkedin:""
+    },
+    // timezone: "America/Toronto",
 
-    notifications: true,
-    emailNotifications: true,
-    lowStockAlerts: true,
-    salesAlerts: true,
+    // notifications: true,
+    // emailNotifications: true,
+    // lowStockAlerts: true,
+    // salesAlerts: true,
 
-    darkMode: false,
+    // darkMode: false,
   });
+
+  const fetchSettings = async () => {
+    try {
+      const response = await fetchSettingsApi();
+      setBsProfile(response.data);
+    } catch (error) {
+      console.error("Error fetching settings:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchSettings();
+  }, []);
+
+  const handleSave = async () => {
+    //call the API to save the settings
+    try {
+      setSaving(true);
+      const response = await createSettingsApi(settings);
+      console.log("Settings saved:", response);
+      alert("Settings saved successfully!");
+    } catch (error) {
+      console.log(error);
+    }
+    finally{
+      setSaving(false);
+      resetForm();
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
 
+    if (name.startsWith("bsSocialMediaLinks.")) {
+      const field = name.split(".")[1];
+      setSettings((prev) => ({
+        ...prev,
+        bsSocialMediaLinks: {
+          ...prev.bsSocialMediaLinks,
+          [field]: value,
+        },
+      }));
+      return;
+    }
     setSettings({
       ...settings,
       [name]: type === "checkbox" ? checked : value,
     });
   };
 
-  const handleSave = () => {
-    console.log("Settings saved:", settings);
-    alert("Settings saved successfully!");
-  };
+  const resetForm = () => {
+    setSettings({
+    bsName: "",
+    bsEmail: "",
+    bsContact: "",
+    bsAddress: "",
+    // currency: "GHS",
+    // language: "English",
+    bsSlogan: "",
+    bsSocialMediaLinks: {
+      facebook: "",
+      // twitter:"",
+      instagram: "",
+      website: "",
+      // linkedin:""
+    },
+    // timezone: "America/Toronto",
 
+    // notifications: true,
+    // emailNotifications: true,
+    // lowStockAlerts: true,
+    // salesAlerts: true,
+
+    // darkMode: false,
+  })
+  }
   const sections = [
     {
       id: "business",
@@ -132,15 +203,16 @@ export const Settings = () => {
             SETTINGS CONTENT
         ========================= */}
 
-        <div className="flex-1">
-          {/* BUSINESS PROFILE */}
+        {/* BUSINESS PROFILE */}
 
+        <div className="flex-1">
           {activeSection === "business" && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-200 p-6">
                 <h2 className="text-lg font-semibold text-slate-900">
                   Business Profile
                 </h2>
+                <div className=""></div>
 
                 <p className="mt-1 text-sm text-slate-500">
                   Update your business information.
@@ -180,8 +252,22 @@ export const Settings = () => {
 
                     <input
                       type="text"
-                      name="businessName"
-                      value={settings.businessName}
+                      name="bsName"
+                      value={settings.bsName}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Business Slogan
+                    </label>
+
+                    <input
+                      type="text"
+                      name="bsSlogan"
+                      value={settings.bsSlogan}
                       onChange={handleChange}
                       className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
@@ -196,8 +282,8 @@ export const Settings = () => {
 
                     <input
                       type="email"
-                      name="businessEmail"
-                      value={settings.businessEmail}
+                      name="bsEmail"
+                      value={settings.bsEmail}
                       onChange={handleChange}
                       className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
@@ -212,14 +298,53 @@ export const Settings = () => {
 
                     <input
                       type="text"
-                      name="phone"
-                      value={settings.phone}
+                      name="bsContact"
+                      value={settings.bsContact}
                       onChange={handleChange}
                       placeholder="+1 (000) 000-0000"
                       className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>
+                  {/*Social Media */}
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Facebook Link
+                    </label>
 
+                    <input
+                      type="text"
+                      name="bsSocialMediaLinks.facebook"
+                      value={settings.bsSocialMediaLinks.facebook}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Instagram Link
+                    </label>
+
+                    <input
+                      type="text"
+                      name="bsSocialMediaLinks.instagram"
+                      value={settings.bsSocialMediaLinks.instagram}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Website Link
+                    </label>
+
+                    <input
+                      type="text"
+                      name="bsWebsite"
+                      value={settings.bsWebsite}
+                      onChange={handleChange}
+                      className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                    />
+                  </div>
                   {/* Currency */}
 
                   <div>
@@ -250,8 +375,8 @@ export const Settings = () => {
                   </label>
 
                   <textarea
-                    name="address"
-                    value={settings.address}
+                    name="bsAddress"
+                    value={settings.bsAddress}
                     onChange={handleChange}
                     rows="3"
                     placeholder="Enter your business address"
@@ -265,14 +390,15 @@ export const Settings = () => {
               <div className="flex justify-end border-t border-slate-200 bg-slate-50 p-5">
                 <button
                   onClick={handleSave}
-                  className="flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                  className="flex items-center cursor-pointer gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                 >
                   <SaveIcon fontSize="small" />
-                  Save Changes
+                  {isSaving? "Saving...":"Save Changes"}
                 </button>
               </div>
             </div>
           )}
+          {/* BUSINESS PROFILE ENDS */}
 
           {/* =========================
               ACCOUNT
@@ -354,6 +480,10 @@ export const Settings = () => {
           )}
 
           {/* =========================
+              ACCOUNT END
+          ========================= */}
+
+          {/* =========================
               NOTIFICATIONS
           ========================= */}
 
@@ -404,6 +534,9 @@ export const Settings = () => {
               </div>
             </div>
           )}
+          {/* =========================
+              NOTIFICATIONS
+          ========================= */}
 
           {/* =========================
               SECURITY
@@ -458,6 +591,9 @@ export const Settings = () => {
               </div>
             </div>
           )}
+          {/* =========================
+              SECURITY ENDS
+          ========================= */}
 
           {/* =========================
               SYSTEM

@@ -1,5 +1,9 @@
+import { useEffect, useState } from "react";
 // @ts-ignore CSS side-effect imports are not declared in this project.
 import "./Receipt.css";
+import { fetchSettingsApi } from "../../api/settingsApi";
+import { BusinessProfileRequest } from "../../types/settings.type";
+
 interface ReceiptItem {
   inventoryId?: string;
   productId?:
@@ -62,6 +66,21 @@ const money = (amount: unknown) =>
 export default function Receipt({ sale, onClose }: ReceiptProps) {
   const saved = Boolean(sale.receiptNumber);
 
+  const [profile, setProfile] = useState<BusinessProfileRequest>();
+
+  const fetchBusinessProfile = async () => {
+    try {
+      const response = await fetchSettingsApi();
+      const data = Array.isArray(response) ? response[0] : response;
+      setProfile(data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  useEffect(() => {
+    fetchBusinessProfile();
+  }, []);
+
   const items: ReceiptItem[] = sale.items?.length
     ? sale.items
     : [
@@ -110,27 +129,43 @@ export default function Receipt({ sale, onClose }: ReceiptProps) {
 
       <article
         id="sales-receipt"
-        className="mx-auto max-w-190 rounded-xl bg-white p-6 shadow-md sm:p-10"
+        className="relative isolate mx-auto max-w-190 overflow-hidden rounded-xl bg-white p-6 shadow-md sm:p-10"
+        //mx-auto max-w-190 rounded-xl bg-white p-6 shadow-md sm:p-10
       >
+        {/* Watermark */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 flex select-none items-center justify-center"
+        >
+          <span className="-rotate-30 text-center text-7xl font-extrabold leading-tight tracking-widest text-slate-900/10">
+            EASY
+            <br />
+            MANAGEMENT
+            <br />
+            SYSTEM
+          </span>
+        </div>
+
         <header className="flex items-start justify-between gap-4 border-b pb-6">
           <div>
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-900 text-lg font-bold text-white">
-              EMS
+              LFS
             </div>
 
             <h1 className="text-xl font-bold tracking-tight">
-              EASY MANAGEMENT SYSTEM
+              {profile?.bsName || "EMS"}
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Everything your business needs, in one place.
+              {profile?.bsSlogan}.
             </p>
           </div>
 
           <div className="text-right text-sm text-slate-600">
-            <p>123 Business Street, Accra, Ghana</p>
-            <p>+233 50 123 4567</p>
-            <p>info@ems.com</p>
+            <p>{profile?.bsAddress}</p>
+            <p>CONTACT:+{profile?.bsContact}</p>
+            <p>FACEBOOK:{profile?.bsSocialMediaLinks.facebook}</p>
+            <p>INSTAGRAM: {profile?.bsSocialMediaLinks.instagram}</p>
           </div>
         </header>
 

@@ -11,13 +11,11 @@ import Chip from "@mui/material/Chip";
 
 import { TableVirtuoso } from "react-virtuoso";
 
-
 // =====================================================
 // VIRTUOSO TABLE COMPONENTS
 // =====================================================
 
 const VirtuosoTableComponents = {
-
   Scroller: React.forwardRef((props, ref) => (
     <TableContainer
       component={Paper}
@@ -58,34 +56,26 @@ const VirtuosoTableComponents = {
   TableRow,
 
   TableBody: React.forwardRef((props, ref) => (
-    <TableBody
-      {...props}
-      ref={ref}
-    />
+    <TableBody {...props} ref={ref} />
   )),
 };
-
 
 // =====================================================
 // FORMAT HEADER
 // =====================================================
 
 const formatHeader = (key) => {
-
   return key
     .replace(/([A-Z])/g, " $1")
     .replace(/[_-]/g, " ")
     .replace(/^./, (str) => str.toUpperCase());
-
 };
-
 
 // =====================================================
 // FORMAT DATE
 // =====================================================
 
 const formatDate = (value) => {
-
   if (!value) {
     return "—";
   }
@@ -101,40 +91,70 @@ const formatDate = (value) => {
     month: "short",
     day: "numeric",
   });
-
 };
-
 
 // =====================================================
 // FORMAT CELL VALUE
 // =====================================================
 
 const formatValue = (key, value) => {
-
   if (value === null || value === undefined || value === "") {
     return "—";
   }
 
   // Date fields
-  if (
-    key === "createdAt" ||
-    key === "updatedAt" ||
-    key === "expiryDate"
-  ) {
+  if (key === "createdAt" || key === "updatedAt" || key === "expiryDate") {
     return formatDate(value);
   }
 
   return String(value);
-
 };
 
+// =====================================================
+// STOCK STATUS BADGE
+// =====================================================
+const renderStockStatus = (value) => {
+  const status = String(value).toLowerCase();
+
+  let backgroundColor = "#f1f5f9";
+  let color = "#475569";
+  if (status === "out of stock") {
+    backgroundColor = "#fee2e2";
+    color = "#dc2626";
+  }
+  if (status === "low stock") {
+    backgroundColor = "#fef3c7";
+    color = "#b45309";
+  }
+  if (status === "in stock") {
+    backgroundColor = "#dcfce7";
+    color = "#15803d";
+  }
+  return (
+    <Chip
+      label={String(value)}
+      size="small"
+      sx={{
+        height: "26px",
+        backgroundColor,
+        color,
+        fontSize: "0.7rem",
+        fontWeight: 600,
+        textTransform: "capitalize",
+
+        "& .MuiChip-label": {
+          padding: "0 10px",
+        },
+      }}
+    />
+  );
+};
 
 // =====================================================
 // STATUS BADGE
 // =====================================================
 
 const renderStatus = (value) => {
-
   const status = String(value).toLowerCase();
 
   let backgroundColor = "#f1f5f9";
@@ -173,16 +193,13 @@ const renderStatus = (value) => {
       }}
     />
   );
-
 };
-
 
 // =====================================================
 // ROLE BADGE
 // =====================================================
 
 const renderRole = (value) => {
-
   const role = String(value).toLowerCase();
 
   let backgroundColor = "#f1f5f9";
@@ -221,21 +238,16 @@ const renderRole = (value) => {
       }}
     />
   );
-
 };
-
 
 // =====================================================
 // TABLE HEADER
 // =====================================================
 
 function fixedHeaderContent(headers) {
-
   return (
     <TableRow>
-
       {headers.map((col) => (
-
         <TableCell
           key={col.key}
           variant="head"
@@ -262,35 +274,50 @@ function fixedHeaderContent(headers) {
             zIndex: 2,
           }}
         >
-
           {col.label}
-
         </TableCell>
-
       ))}
-
     </TableRow>
   );
-
 }
 
+//=============================================
+//REUSABLE TABLE CELL FUNCTION
+//=============================================
+
+const tableCellFunc = (col, row, selectedItem, content) => {
+  // const value = row[col.key];
+  return (
+    <TableCell
+      key={col.key}
+      onClick={selectedItem ? (e) => selectedItem(e, row) : undefined}
+      sx={{
+        padding: "12px 16px",
+
+        borderBottom: "1px solid #f1f5f9",
+
+        cursor: selectedItem ? "pointer" : "default",
+
+        "&:hover": selectedItem
+          ? {
+              backgroundColor: "#f8fafc",
+            }
+          : {},
+      }}
+    >
+      {content}
+    </TableCell>
+  );
+};
 
 // =====================================================
 // TABLE ROW
 // =====================================================
 
-function rowContent(
-  _index,
-  row,
-  headers,
-  selectedItem
-) {
-
+function rowContent(_index, row, headers, selectedItem) {
   return (
     <React.Fragment>
-
       {headers.map((col) => {
-
         const value = row[col.key];
 
         // -----------------------------------------------
@@ -298,74 +325,28 @@ function rowContent(
         // -----------------------------------------------
 
         if (col.key === "status") {
-
-          return (
-            <TableCell
-              key={col.key}
-              onClick={
-                selectedItem
-                  ? (e) => selectedItem(e, row)
-                  : undefined
-              }
-              sx={{
-                padding: "12px 16px",
-
-                borderBottom: "1px solid #f1f5f9",
-
-                cursor: selectedItem
-                  ? "pointer"
-                  : "default",
-
-                "&:hover": selectedItem
-                  ? {
-                      backgroundColor: "#f8fafc",
-                    }
-                  : {},
-              }}
-            >
-              {renderStatus(value)}
-            </TableCell>
-          );
-
+          return tableCellFunc(col, row, selectedItem, renderStatus(value));
         }
-
 
         // -----------------------------------------------
         // Role
         // -----------------------------------------------
 
         if (col.key === "role") {
-
-          return (
-            <TableCell
-              key={col.key}
-              onClick={
-                selectedItem
-                  ? (e) => selectedItem(e, row)
-                  : undefined
-              }
-              sx={{
-                padding: "12px 16px",
-
-                borderBottom: "1px solid #f1f5f9",
-
-                cursor: selectedItem
-                  ? "pointer"
-                  : "default",
-
-                "&:hover": selectedItem
-                  ? {
-                      backgroundColor: "#f8fafc",
-                    }
-                  : {},
-              }}
-            >
-              {renderRole(value)}
-            </TableCell>
-          );
-
+          return tableCellFunc(col, row, selectedItem, renderRole(value));
         }
 
+        // -----------------------------------------------
+        // Stock Status
+        // -----------------------------------------------
+        if (col.key === "Stock Status" || col.key === "stockStatus") {
+          return tableCellFunc(
+            col,
+            row,
+            selectedItem,
+            renderStockStatus(value),
+          );
+        }
 
         // -----------------------------------------------
         // Normal cell
@@ -375,29 +356,18 @@ function rowContent(
           <TableCell
             key={col.key}
             align={col.numeric ? "right" : "left"}
-            onClick={
-              selectedItem
-                ? (e) => selectedItem(e, row)
-                : undefined
-            }
+            onClick={selectedItem ? (e) => selectedItem(e, row) : undefined}
             title={String(value ?? "")}
             sx={{
               padding: "12px 16px",
 
               fontSize: "0.75rem",
 
-              color:
-                col.key === "username"
-                  ? "#0f172a"
-                  : "#475569",
+              color: col.key === "username" ? "#0f172a" : "#475569",
 
-              fontWeight:
-                col.key === "username"
-                  ? 600
-                  : 400,
+              fontWeight: col.key === "username" ? 600 : 400,
 
-              borderBottom:
-                "1px solid #f1f5f9",
+              borderBottom: "1px solid #f1f5f9",
 
               whiteSpace: "nowrap",
 
@@ -405,9 +375,7 @@ function rowContent(
 
               textOverflow: "ellipsis",
 
-              cursor: selectedItem
-                ? "pointer"
-                : "default",
+              cursor: selectedItem ? "pointer" : "default",
 
               "&:hover": selectedItem
                 ? {
@@ -416,38 +384,24 @@ function rowContent(
                 : {},
             }}
           >
-
-            {formatValue(
-              col.key,
-              value
-            )}
-
+            {formatValue(col.key, value)}
           </TableCell>
         );
-
       })}
-
     </React.Fragment>
   );
-
 }
-
 
 // =====================================================
 // REUSABLE TABLE
 // =====================================================
 
-export default function CustomizedTables({
-  props,
-  selectedItem,
-}) {
-
+export default function CustomizedTables({ props, selectedItem }) {
   // ===================================================
   // NO DATA
   // ===================================================
 
   if (!props || props.length === 0) {
-
     return (
       <div
         style={{
@@ -469,9 +423,7 @@ export default function CustomizedTables({
         No records available
       </div>
     );
-
   }
-
 
   // ===================================================
   // HIDDEN FIELDS
@@ -482,68 +434,54 @@ export default function CustomizedTables({
     "__v",
   ];
 
-
   // ===================================================
   // BUILD HEADERS
   // ===================================================
 
   const headers = [
-  ...Object.keys(props[0])
-    .filter(
-      (key) =>
-        !hiddenFields.includes(key)
-    )
-    .map((key) => {
+    ...Object.keys(props[0])
+      .filter((key) => !hiddenFields.includes(key))
+      .map((key) => {
+        let width = 150;
 
-      let width = 150;
+        if (key === "username") {
+          width = 130;
+        }
 
-      if (key === "username") {
-        width = 130;
-      }
+        if (key === "email") {
+          width = 220;
+        }
 
-      if (key === "email") {
-        width = 220;
-      }
+        if (key === "firstName" || key === "lastName") {
+          width = 130;
+        }
 
-      if (
-        key === "firstName" ||
-        key === "lastName"
-      ) {
-        width = 130;
-      }
+        if (key === "role") {
+          width = 110;
+        }
 
-      if (key === "role") {
-        width = 110;
-      }
+        if (key === "status") {
+          width = 110;
+        }
 
-      if (key === "status") {
-        width = 110;
-      }
+        if (key === "createdAt" || key === "updatedAt") {
+          width = 150;
+        }
 
-      if (
-        key === "createdAt" ||
-        key === "updatedAt"
-      ) {
-        width = 150;
-      }
-
-      return {
-        key,
-        label: formatHeader(key),
-        numeric: false,
-        width,
-      };
-    }),
-];
-
-
+        return {
+          key,
+          label: formatHeader(key),
+          numeric: false,
+          width,
+        };
+      }),
+  ];
 
   // ===================================================
   // RENDER
   // ===================================================
 
   return (
-
     <div
       style={{
         width: "100%",
@@ -555,37 +493,18 @@ export default function CustomizedTables({
         overflow: "hidden",
       }}
     >
-
       <TableVirtuoso
-
         data={props}
-
-        components={
-          VirtuosoTableComponents
-        }
-
-        fixedHeaderContent={() =>
-          fixedHeaderContent(headers)
-        }
-
+        components={VirtuosoTableComponents}
+        fixedHeaderContent={() => fixedHeaderContent(headers)}
         itemContent={(index, row) =>
-          rowContent(
-            index,
-            row,
-            headers,
-            selectedItem
-          )
+          rowContent(index, row, headers, selectedItem)
         }
-
         style={{
           width: "100%",
           height: "100%",
         }}
-
       />
-
     </div>
-
   );
-
 }

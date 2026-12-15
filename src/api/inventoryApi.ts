@@ -53,7 +53,7 @@ export const updateInventoryApi = async (
     const response = await apiClient<InventoryResponse>(
       `/inventory/${productId}`,
       {
-        method: "PUT",
+        method: "PATCH",
         body: JSON.stringify(productInfo),
       },
     );

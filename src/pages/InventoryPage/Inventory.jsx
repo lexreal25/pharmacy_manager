@@ -25,7 +25,6 @@ export const InventoryPage = () => {
   const [stock, setStock] = useState([]);
   const [productId, setProductId] = useState("");
 
-
   const [formData, setFormData] = React.useState({
     productId: "",
     quantity: "",
@@ -86,7 +85,6 @@ export const InventoryPage = () => {
   };
 
   const updateInventory = async () => {
-    
     const updatedInventory = await updateInventoryApi(formData);
     return updatedInventory;
   };
@@ -120,10 +118,10 @@ export const InventoryPage = () => {
 
     if (text === "ADD INVENTORY") {
       //call api to add inventory to the database
-      createInventory(productId,formData);
+      createInventory(productId, formData);
       inventoryTableData;
     } else {
-      updateInventory(productId,formData);
+      updateInventory(productId, formData);
       inventoryTableData;
     }
 

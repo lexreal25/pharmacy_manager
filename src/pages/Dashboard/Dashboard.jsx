@@ -13,8 +13,9 @@ import Inventory2Icon from "@mui/icons-material/Inventory2";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import RemoveShoppingCartIcon from "@mui/icons-material/RemoveShoppingCart";
 import StarIcon from "@mui/icons-material/Star";
-import { getSalesApi } from "../../api/salesApi";
 
+import { getInventoryApi } from "../../api/inventoryApi";
+import { getSalesApi } from "../../api/salesApi";
 
 const formatMoney = (value) =>
   `${Number(value || 0).toLocaleString("en-GH", {
@@ -22,25 +23,32 @@ const formatMoney = (value) =>
     maximumFractionDigits: 2,
   })}`;
 
-
 export const Dashboard = () => {
   const [salesData, setSalesData] = React.useState([]);
   const [isLoading, setIsLoading] = React.useState(false);
+  const [stockData, setStockData] = React.useState([]);
+
+  const fetchStockData = async () => {
+    const stock = await getInventoryApi();
+    setStockData(stock);
+  };
+
+  const fetchSalesData = async () => {
+    try {
+      setIsLoading(true);
+      // Call the API function to fetch sales data
+      const data = await getSalesApi();
+      setSalesData(data);
+    } catch (error) {
+      console.error("Error fetching sales data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   React.useEffect(() => {
-    const fetchSalesData = async () => {
-      try {
-        setIsLoading(true);
-        // Call the API function to fetch sales data
-        const data = await getSalesApi();
-        setSalesData(data);
-      } catch (error) {
-        console.error("Error fetching sales data:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchSalesData();
+    fetchStockData();
   }, []);
 
   //SALES DATA FOR THE TABLE
@@ -70,20 +78,36 @@ export const Dashboard = () => {
     };
   });
 
+  const outOfStockCount = stockData.filter((item) => {
+    const quantity = Number(item.quantity ?? 0);
+    return quantity <= 0;
+  }).length;
+
+  const lowStockCount = stockData.filter((item) => {
+    const quantity = Number(item.quantity ?? 0);
+    return quantity > 0 && quantity <= 5;
+  }).length;
+
+  const expiredProductsCount = stockData.filter((item) => {
+    const expiryDate = new Date(item.expiryDate);
+    const currentDate = new Date();
+    return expiryDate <= currentDate;
+  }).length;
+
   const inventorySummary = [
     {
       status: "Out of Stock",
-      value: 5,
+      value: outOfStockCount,
       icon: <RemoveShoppingCartIcon />,
     },
     {
       status: "Low Stock",
-      value: 10,
+      value: lowStockCount,
       icon: <WarningAmberIcon />,
     },
     {
       status: "Expired Products",
-      value: 2,
+      value: expiredProductsCount || 0,
       icon: <Inventory2Icon />,
     },
     {
@@ -95,8 +119,7 @@ export const Dashboard = () => {
 
   const totalSales = salesData.reduce(
     (sum, sales) =>
-      sum +
-      Number(sales.totalamount ?? sales.totalAmount ?? sales.amount ?? 0),
+      sum + Number(sales.totalamount ?? sales.totalAmount ?? sales.amount ?? 0),
     0,
   );
 
@@ -119,7 +142,7 @@ export const Dashboard = () => {
     },
     {
       title: "Net Profit",
-      value:  7470,
+      value: `${totalSales - 4980}`,
       change: "+18.4%",
       description: "vs last month",
       icon: <TrendingUpIcon />,
@@ -135,7 +158,6 @@ export const Dashboard = () => {
     },
   ];
 
-  
   return (
     <div className="dashboard-container">
       {/* =========================
@@ -168,7 +190,11 @@ export const Dashboard = () => {
             <div className="summary-content">
               <span className="summary-title">{card.title}</span>
 
-              <h2>GH₵ {formatMoney(card.value)}</h2>
+              <h2>
+                {card.title !== "Total Orders"
+                  ? `GH₵ ${formatMoney(card.value)}`
+                  : card.value}
+              </h2>
 
               <span className="summary-description">{card.description}</span>
             </div>
@@ -226,7 +252,7 @@ export const Dashboard = () => {
           </div>
 
           <div className="chart-container">
-            <SalesChart />
+            <SalesChart props={sales} />
           </div>
         </section>
 
@@ -253,20 +279,24 @@ export const Dashboard = () => {
       {/* =========================
           RECENT SALES
       ========================== */}
-      <section className="recent-section">
-        <div className="section-header">
-          <div>
-            <h2>Recent Sales Activity</h2>
-            <p>Monitor your latest sales transactions.</p>
+      {isLoading ? (
+        <div className="loading">Loading...</div>
+      ) : (
+        <section className="recent-section">
+          <div className="section-header">
+            <div>
+              <h2>Recent Sales Activity</h2>
+              <p>Monitor your latest sales transactions.</p>
+            </div>
+
+            <button className="view-all-btn">View All Sales</button>
           </div>
 
-          <button className="view-all-btn">View All Sales</button>
-        </div>
-
-        <div className="sales-table-wrapper">
-          <CustomizedTables props={sales} />
-        </div>
-      </section>
+          <div className="sales-table-wrapper">
+            <CustomizedTables props={sales} />
+          </div>
+        </section>
+      )}
     </div>
   );
 };
